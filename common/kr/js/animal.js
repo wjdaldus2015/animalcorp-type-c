@@ -1,7 +1,7 @@
 /* 한국 동물보육원 연합회 메인 */
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* [ 3D 재료 : 건물, 동물, 빛 (첫 화면 마을과 골목길이 함께 쓴다) ] */
+/* [ 3D 재료 : 건물, 동물, 빛 (첫 화면 마을과 집 짓기가 함께 쓴다) ] */
 const createKit = (canvas) => {
   if (!window.THREE) return null;
 
@@ -291,7 +291,7 @@ const createKit = (canvas) => {
     a.head.rotation.x = Math.sin(a.step * 2) * 0.03 * a.walk;
   };
 
-  return {T, renderer, scene, camera, island, spots, C, part, merge, box3, cyl, ball, ico, soft, lampHead, beamMat, sosMat, dog, cat, rabbit, clouds, hemi, sun, tone, turn, pose};
+  return {cottage, heart, T, renderer, scene, camera, island, spots, C, part, merge, box3, cyl, ball, ico, soft, lampHead, beamMat, sosMat, dog, cat, rabbit, clouds, hemi, sun, tone, turn, pose};
 };
 
 /* [ 3D 마을 ] */
@@ -682,105 +682,68 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   };
 };
 
-/* [ 3D 골목길 : 강아지를 따라 걷다가 입양의 집 창문 속으로 들어간다 ] */
-const createAlley = (section) => {
-  const pin = section.querySelector(".alley-pin");
-  const photo = section.querySelector(".alley-photo");
+/* [ 3D 집 짓기 : 흩어진 조각이 스크롤에 맞춰 날아와 한 채의 집이 된다 ] */
+const createHome = (section) => {
+  const pin = section.querySelector(".home-pin");
   const copy = section.querySelector("h2");
   const kit = createKit(section.querySelector("canvas"));
   if (!kit) return null;
-  const {T, renderer, scene, camera, spots, C, part, merge, box3, cyl, ball, ico, lampHead, beamMat, sosMat, dog, cat, rabbit, clouds, hemi, sun, tone, turn, pose} = kit;
-
-  const small = window.innerWidth < 768;
-  const HOME = -23; // 입양의 집 위치
-  const pane = {y: 2.35, z: HOME + 1.27, half: 0.18}; // 들어갈 창문
-  const ground = [];
-  const bulbs = [];
-  const houses = [];
-  const lampMat = new T.MeshStandardMaterial({color: 0xffe0a0, emissive: 0xffb84d, emissiveIntensity: 1});
+  const {T, renderer, scene, camera, spots, C, part, merge, box3, cyl, ico, cottage, heart, dog, cat, rabbit, clouds, sun, pose} = kit;
 
   spots.forEach((s) => (s.group.visible = s.hit.visible = false));
   clouds.forEach((c) => (c.visible = false));
-  rabbit.root.visible = false;
+  if (window.innerWidth < 768) sun.shadow.mapSize.set(1024, 1024);
 
-  const house = (key, x, z, ry) => {
-    const source = spots.find((s) => s.key === key);
-    const group = source.group.clone();
-    const light = source.light.clone();
-    group.children[1].material = light;
-    group.visible = true;
-    group.position.set(x, 0, z);
-    group.rotation.y = ry;
-    scene.add(group);
-    houses.push({light, z});
+  /* 조각 : 자기 자리(at)를 기억하고, 앞에 넣은 것부터 차례로 붙는다 */
+  const pieces = [];
+  const add = (parts, material) => {
+    const at = new T.Vector3(...parts[0].pos);
+    const mesh = merge(parts.map((p) => ({...p, pos: [p.pos[0] - at.x, p.pos[1] - at.y, p.pos[2] - at.z]})), material);
+    scene.add(mesh);
+    pieces.push({mesh, at});
   };
   const tree = (x, z, s, i) => {
-    if (i % 3 === 0) {
-      ground.push(part(cyl(0.12, 0.17, 0.7, 6), C.dark, [x, 0.35 * s, z], [0, 0, 0], [s, s, s]));
-      [[0.95, 1.2, 1.1], [0.75, 1.05, 1.75], [0.5, 0.9, 2.35]].forEach((v, n) => ground.push(part(new T.ConeGeometry(v[0], v[1], 9), [0x5f8a5a, 0x6b9862, 0x7ba66d][n], [x, v[2] * s, z], [0, i, 0], [s, s, s])));
-      return;
-    }
+    if (i % 3 === 0) return [
+      part(cyl(0.12, 0.17, 0.7, 6), C.dark, [x, 0.35 * s, z], [0, 0, 0], [s, s, s]),
+      ...[[0.95, 1.2, 1.1], [0.75, 1.05, 1.75], [0.5, 0.9, 2.35]].map((v, n) => part(new T.ConeGeometry(v[0], v[1], 9), [0x5f8a5a, 0x6b9862, 0x7ba66d][n], [x, v[2] * s, z], [0, i, 0], [s, s, s])),
+    ];
     const leaf = i % 3 === 1 ? [0x8fae5b, 0x9dbb68] : [0xe3a64c, 0xedba62];
-    ground.push(part(cyl(0.13, 0.18, 0.9, 6), C.wood, [x, 0.45 * s, z], [0, 0, 0], [s, s, s]), part(ico(0.85), leaf[0], [x, 1.5 * s, z], [0, i, 0], [s, s, s]), part(ico(0.55), leaf[1], [x + 0.4 * s, 2 * s, z + 0.2], [i, 0, 0], [s, s, s]));
+    return [part(cyl(0.13, 0.18, 0.9, 6), C.wood, [x, 0.45 * s, z], [0, 0, 0], [s, s, s]), part(ico(0.85), leaf[0], [x, 1.5 * s, z], [0, i, 0], [s, s, s]), part(ico(0.55), leaf[1], [x + 0.4 * s, 2 * s, z + 0.2], [i, 0, 0], [s, s, s])];
   };
-  const bush = (x, z, i) => ground.push(part(ico(0.36), 0x86a557, [x, 0.22, z], [i, i, 0]), part(ico(0.26), 0x9cba69, [x + 0.34, 0.16, z + 0.12], [0, i, 0]), part(ico(0.08, 0), i % 2 ? C.white : C.coral, [x + 0.08, 0.56, z + 0.16]), part(ico(0.08, 0), C.honey, [x + 0.36, 0.42, z + 0.2]));
-  const lamp = (x, z) => {
-    ground.push(part(cyl(0.05, 0.08, 1.7, 6), C.dark, [x, 0.85, z]), part(new T.ConeGeometry(0.24, 0.2, 8), C.dark, [x, 1.98, z]));
-    bulbs.push(part(cyl(0.14, 0.1, 0.26, 8), 0xffffff, [x, 1.78, z]));
-  };
-  const fence = (x1, x2, z) => {
-    for (let x = x1; x <= x2 + 0.01; x += 1.2) ground.push(part(box3(0.12, 0.5, 0.12), C.white, [x, 0.25, z]));
-    ground.push(part(box3(x2 - x1, 0.08, 0.05), C.white, [(x1 + x2) / 2, 0.34, z]));
-  };
+  const bush = (x, z, i) => [part(ico(0.36), 0x86a557, [x, 0.22, z], [i, i, 0]), part(ico(0.26), 0x9cba69, [x + 0.34, 0.16, z + 0.12], [0, i, 0]), part(ico(0.08, 0), i % 2 ? C.white : C.coral, [x + 0.08, 0.56, z + 0.16]), part(ico(0.08, 0), C.honey, [x + 0.36, 0.42, z + 0.2])];
 
-  ground.push(
-    part(box3(120, 0.5, 90), C.grass, [0, -0.25, -20]), part(box3(2.7, 0.07, 42), C.path, [0, 0.03, HOME + 22.4]),
-    part(ball(1, 40, 16), 0xb4c583, [-22, -1, HOME - 17], [0, 0, 0], [26, 7.5, 8]), part(ball(1, 40, 16), 0xbfca8e, [20, -1, HOME - 21], [0, 0, 0], [30, 9.5, 8])
-  );
-  [["school", -1, 5], ["intake", 1, 1.5], ["branch", -1, -3], ["hotel", 1, -7.5], ["detective", -1, -11.5], ["rescue", 1, -14.5]].forEach(([key, d, z], i) => {
-    house(key, d * 4.6, z, -d * 1.05);
-    ground.push(part(box3(3.4, 0.06, 1), C.path, [d * 2.3, 0.025, z + 0.5]));
-    bush(d * 2.3, z + 2.6, i);
-    tree(d * 8, z - 1.5, 1.1, i);
-    tree(d * 5, z - 4, 0.8, i + 1);
-    lamp(-d * 1.75, z + 1);
-  });
-  house("adopt", 0, HOME, 0);
-  /* 들어갈 창문 : 나무 창틀과 꽃 화분 */
-  [-1, 1].forEach((d) => ground.push(
-    part(box3(0.05, 0.46, 0.09), C.wood, [d * 0.205, pane.y, pane.z]),
-    part(box3(0.46, 0.05, 0.09), C.wood, [0, pane.y + d * 0.205, pane.z])
-  ));
-  ground.push(part(box3(0.58, 0.05, 0.18), C.dark, [0, pane.y - 0.25, pane.z + 0.04]));
-  [-0.2, -0.07, 0.07, 0.2].forEach((x, i) => ground.push(part(ico(0.045, 0), i % 2 ? C.coral : C.white, [x, pane.y - 0.2, pane.z + 0.09])));
-  [-1, 1].forEach((d) => {
-    fence(d > 0 ? 1.8 : -7.8, d > 0 ? 7.8 : -1.8, HOME + 3.4);
-    tree(d * 4, HOME - 1, 1.2, d + 2);
-    tree(d * 6.6, HOME + 1, 1, d + 4);
-    lamp(d * 1.9, HOME + 4.4);
-    bush(d * 2.7, HOME + 2.4, d + 1);
-  });
-  for (let i = 0; i < (small ? 6 : 12); i++) tree((i % 2 ? 1 : -1) * (11 + ((i * 1.9) % 6)), 2 - i * (small ? 5 : 2.6), 1.1 + (i % 3) * 0.2, i);
-  scene.add(merge(ground), merge(bulbs, lampMat), sun.target);
-  const glow = [0, 1, 2, 3].map((i) => {
-    const l = new T.PointLight(0xffb050, 0, 9, 2);
-    l.position.set(i % 2 ? 1.7 : -1.7, 1.9, HOME + 4.6 + (i >> 1) * 5);
-    scene.add(l);
-    return l;
-  });
+  scene.add(merge([part(cyl(5.2, 5.3, 0.4, 48), C.grass, [0, -0.2, 0]), part(cyl(5.3, 4.9, 0.6, 48), 0xc79a62, [0, -0.7, 0]), part(cyl(4.9, 3.6, 0.9, 48), 0xa87a4b, [0, -1.45, 0]), part(box3(1.2, 0.07, 4), C.path, [0, 0.03, 3])]));
 
-  const fogs = [0xfbdcb4, 0xe0a59c, 0x3d587e].map((c) => new T.Color(c));
-  scene.fog = new T.Fog(0xfbdcb4, 15, 56);
-  camera.near = 0.1;
-  if (small) sun.shadow.mapSize.set(1024, 1024);
+  /* 첫 화면 '입양의 집'과 같은 집 : 바닥, 벽, 지붕, 문, 창문, 꾸밈 순서 */
+  const {body, glow} = cottage({w: 3, h: 1.7, d: 2.4, r: 1.5, wall: C.cream, roof: C.honey, win: [[-0.98, 1.15, 1.22], [0.98, 1.15, 1.22], [0, 2.35, 1.22, 0.36, 0.36]]});
+  const [base, , attic, roofL, roofR, door, knob, stair, ...frames] = body;
+  const light = new T.MeshStandardMaterial({color: 0xffd98a, emissive: 0xffb23e, emissiveIntensity: 0, roughness: 0.6});
+  add([base]);
+  add([stair]);
+  [0.625, 1.475].forEach((y) => [-0.75, 0.75].forEach((x) => add([part(box3(1.5, 0.85, 2.4), C.cream, [x, y, 0])])));
+  [[attic], [roofL], [roofR], [door, knob]].forEach((p) => add(p));
+  frames.forEach((p, i) => {
+    add([p]);
+    add([glow[i]], light);
+  });
+  add([part(box3(0.42, 1.1, 0.42), C.coral, [0.95, 3.05, -0.5])]);
+  [-0.98, 0.98].forEach((x) => add([part(box3(0.7, 0.16, 0.24), C.wood, [x, 0.76, 1.32]), ...[-0.2, 0, 0.2].map((g, i) => part(ico(0.11, 0), i % 2 ? C.coral : C.white, [x + g, 0.9, 1.34]))]));
+  add([part(heart(0.34), C.coral, [0, 3.62, 1.02])]);
+  [[-3.4, -1.6, 1.1], [3.3, -1.8, 1.2], [-2.2, -3.4, 0.9], [2, -3.6, 1], [-4.1, 1, 0.8]].forEach(([x, z, s], i) => add(tree(x, z, s, i)));
+  add(bush(-2.3, 1.5, 1));
+  add(bush(2, 1.6, 2));
+
+  const friends = [[dog, 1.5, 2.9, 1.08], [cat, -1.5, 2.8, 0.8], [rabbit, 2.6, 2.3, 0.6]];
+  friends.forEach(([a, x, z]) => a.root.position.set(x, 0, z));
+  dog.root.rotation.y = -0.2;
+  cat.root.rotation.y = 0.25;
+  rabbit.root.rotation.y = -0.35;
 
   const ease = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
   const mix = (a, b, t) => a + (b - a) * t;
-  const look = new T.Vector3();
-  const corner = new T.Vector3();
   let w = 0;
   let h = 0;
   let now = -1;
@@ -793,81 +756,54 @@ const createAlley = (section) => {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.fov = w / h < 0.95 ? 52 : 36;
+      camera.updateProjectionMatrix();
     }
     const r = section.getBoundingClientRect();
     const goal = Math.min(1, Math.max(0, -r.top / (r.height - h)));
     now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-dt * 5));
     time += dt;
 
-    /* 카메라 : 골목을 지나 창문까지 한 번에 이어진다 */
-    const u = Math.min(1, now / 0.7);
-    const far = 0.2 + 32 * Math.pow(1 - u, 1.6);
-    const z = pane.z + far;
-    const aim = ease(0.2, 0.62, u);
-    camera.position.set(Math.sin(u * 5) * 0.35 * (1 - aim), mix(3.1, pane.y, ease(0, 0.75, u)), z);
-    look.set(0, mix(1.6, pane.y, aim), mix(z - 12, pane.z, aim));
-    camera.lookAt(look);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    /* 카메라 : 옆에서 정면으로 돌아온다 */
+    const ratio = w / h;
+    const dist = Math.max(31, 25.5 / Math.min(1, ratio * 1.05));
+    const az = mix(-1.1, 0, ease(0, 0.72, now));
+    camera.position.set(Math.sin(az) * 0.936 * dist, 0.352 * dist + 1.4, Math.cos(az) * 0.936 * dist);
+    camera.lookAt(0, ratio < 0.8 ? 2 : 2.3, 0);
 
-    /* 해 질 녘에서 밤으로 */
-    const n = ease(0.12, 0.7, u);
-    hemi.color.lerpColors(tone.hemiA, tone.hemiB, n);
-    hemi.intensity = 0.78 - n * 0.3;
-    sun.color.lerpColors(tone.sunA, tone.sunB, n);
-    sun.intensity = 2.1 - n * 1.55;
-    sun.position.set(-13, 13, z + 2);
-    sun.target.position.set(0, 0, z - 9);
-    lampMat.emissiveIntensity = 0.7 + n * 1.9;
-    beamMat.opacity = 0.1 + n * 0.1;
-    glow.forEach((l) => (l.intensity = n * 1.5));
-    if (n < 0.5) scene.fog.color.lerpColors(fogs[0], fogs[1], n * 2);
-    else scene.fog.color.lerpColors(fogs[1], fogs[2], n * 2 - 1);
-    houses.forEach((v) => (v.light.emissiveIntensity = mix(0.25, 2, Math.max(ease(20, 11, z - v.z), n * 0.85))));
-    lampHead.rotation.y = Math.sin(time * 0.35) * 1.1;
-    sosMat.emissiveIntensity = 0.8 + Math.sin(time * 2.2) * 0.5;
-    pin.style.setProperty("--dusk", ease(0, 0.5, n) * (1 - ease(0.6, 1, n)));
-    pin.style.setProperty("--night", ease(0.45, 1, n));
-
-    /* 동물 : 앞서 걷다가 집 앞 양옆에 선다 */
-    const stop = HOME + 3;
-    const step = Math.max(z - (camera.fov > 40 ? 12 : 11), stop);
-    const side = ease(stop + 4, stop, step);
-    [[dog, mix(0.45, 1.15, side), 0], [cat, mix(-0.6, -1.15, side), 0.4]].forEach(([a, x, gap]) => {
-      const move = step + gap - a.root.position.z;
-      const walking = Math.abs(move) > 0.004;
-      a.root.position.set(x, 0, step + gap);
-      pose(a, walking, dt, time, 10);
-      a.tail.rotation.z = Math.sin(time * (a === cat ? 1.8 : 9)) * 0.4;
-      turn(a.root, walking ? (move < 0 ? Math.PI : 0) : x * -0.25, Math.min(1, dt * 7));
+    /* 조각 : 떠다니다가 살짝 지나쳤다 제자리에 붙는다 */
+    pieces.forEach(({mesh, at}, i) => {
+      const start = (i / pieces.length) * 0.5;
+      const t = Math.min(1, Math.max(0, (now - start) / 0.17));
+      const done = 1 - Math.pow(1 - t, 3) * Math.cos(t * Math.PI * 1.6);
+      const away = 1 - done;
+      const reach = (7 + (i % 4) * 1.3) * Math.min(1, 0.45 + ratio * 0.4);
+      mesh.position.set(at.x + Math.cos(i * 2.4) * reach * away, at.y + (2.2 + (i % 5) * 1.1 + Math.sin(time * 1.1 + i) * 0.35) * away, at.z + Math.sin(i * 2.4) * reach * 0.7 * away);
+      mesh.rotation.set(away * (2 + (i % 3)) + Math.sin(time * 0.6 + i) * 0.3 * away, away * 3.2, away * (i % 2 ? 2 : -2));
+      mesh.scale.setScalar(mix(0.75, 1, Math.min(1, Math.max(0, done))));
     });
 
-    /* 사진 : 창문 자리에 맞춰 두고 창문과 함께 커진다 */
-    corner.set(-pane.half, pane.y + pane.half, pane.z).project(camera);
-    const left = (corner.x * 0.5 + 0.5) * w;
-    const top = (-corner.y * 0.5 + 0.5) * h;
-    corner.set(pane.half, pane.y - pane.half, pane.z).project(camera);
-    const pw = (corner.x * 0.5 + 0.5) * w - left;
-    const ph = (-corner.y * 0.5 + 0.5) * h - top;
-    const full = u > 0.995 || (pw >= w && ph >= h);
-    const scale = full ? 1 : Math.min(1, Math.max(pw / w, ph / h));
-    const cutX = full ? 0 : Math.max(0, (w - pw / scale) / 2);
-    const cutY = full ? 0 : Math.max(0, (h - ph / scale) / 2);
-    const cx = full ? 0 : (left + pw / 2 - w / 2) * (1 - ease(0.7, 1, scale));
-    const cy = full ? 0 : (top + ph / 2 - h / 2) * (1 - ease(0.7, 1, scale));
-    photo.style.opacity = ease(0.54, 0.76, u);
-    photo.style.setProperty("--warm", 1 - ease(0.12, 0.9, scale));
-    photo.style.transform = `translate(${cx}px, ${cy}px) scale(${scale})`;
-    photo.style.clipPath = full ? "none" : `inset(${cutY}px ${cutX}px)`;
-    const say = ease(0.7, 0.8, now);
-    photo.style.setProperty("--shade", say);
+    /* 다 지어지면 불이 켜지고 아이들이 나타난다 */
+    const dusk = ease(0.6, 0.82, now);
+    light.emissiveIntensity = 2.2 * ease(0.62, 0.72, now);
+    sun.intensity = 2.1 - dusk * 0.9;
+    pin.style.setProperty("--dusk", ease(0, 0.4, dusk));
+    pin.style.setProperty("--night", ease(0.35, 1, dusk));
+    pin.style.setProperty("--white", ease(0.1, 0.3, dusk));
+    friends.forEach(([a, , , size], i) => {
+      const t = ease(0.68 + i * 0.03, 0.8 + i * 0.03, now);
+      a.root.visible = t > 0.001;
+      a.root.scale.setScalar(Math.max(0.001, t) * size);
+      pose(a, false, dt, time + i * 1.7, 0);
+      a.root.position.y = Math.sin(t * Math.PI) * 1.6 + (t > 0.99 ? Math.max(0, Math.sin(time * 2.4 + i * 2)) * 0.16 : 0);
+      a.tail.rotation.z = Math.sin(time * (a === cat ? 1.8 : 9)) * 0.4;
+    });
+    const say = ease(0.5, 0.64, now);
     copy.style.opacity = say;
-    copy.style.transform = `translateY(${(1 - say) * 36}px)`;
+    copy.style.transform = `translateY(${(1 - say) * 30}px)`;
 
     /* 위아래 구역과는 둥근 카드로 이어진다 */
-    pin.style.setProperty("--card", Math.max(ease(0, 1, r.top / h), ease(0.9, 1, now)));
-    if (!full) renderer.render(scene, camera);
+    pin.style.setProperty("--card", Math.max(ease(0, 1, r.top / h), ease(0.92, 1, now)));
+    renderer.render(scene, camera);
   };
 
   let running = false;
@@ -960,21 +896,21 @@ $(function () {
   });
   $stage.addClass(village ? "is-3d" : "is-poster");
 
-  /* [ 골목길 : 높이는 처음부터 잡아 두고, 가까워지면 만든다. 3D 를 못 쓰면 사진과 문장만 보인다 ] */
-  const alleyEl = document.querySelector(".alley");
+  /* [ 집 짓기 : 높이는 처음부터 잡아 두고, 가까워지면 만든다. 3D 를 못 쓰면 완성된 그림과 문장만 보인다 ] */
+  const homeEl = document.querySelector(".home-build");
   if (village && !reduceMotion) {
-    alleyEl.classList.add("is-walk");
+    homeEl.classList.add("is-build");
     new IntersectionObserver((list, io) => {
       if (!list[list.length - 1].isIntersecting) return;
       io.disconnect();
-      const alley = createAlley(alleyEl);
-      if (alley) {
-        new IntersectionObserver((v) => alley.play(v[v.length - 1].isIntersecting), {rootMargin: "10%"}).observe(alleyEl);
+      const home = createHome(homeEl);
+      if (home) {
+        new IntersectionObserver((v) => home.play(v[v.length - 1].isIntersecting), {rootMargin: "10%"}).observe(homeEl);
         return;
       }
-      alleyEl.classList.remove("is-walk");
+      homeEl.classList.remove("is-build");
       ScrollTrigger.refresh();
-    }, {rootMargin: "150%"}).observe(alleyEl);
+    }, {rootMargin: "150%"}).observe(homeEl);
   }
 
   let lastPin = null;
