@@ -434,7 +434,7 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   dog.root.rotation.y = Math.PI;
 
   /* 화면 상태 */
-  const state = {night: 0, nightTo: 0, zoom: 1, zoomTo: 1, focus: null, mx: 0, my: 0, hover: null};
+  const state = {night: 0, nightTo: 0, focus: null, mx: 0, my: 0, hover: null};
   const view = {target: new T.Vector3(0, 0.6, 0), dist: 60, sx: 0, sy: 0, az: 0, el: 0.6};
   const size = {w: 1, h: 1};
   let first = true;
@@ -482,14 +482,14 @@ const createVillage = (box, canvas, getArea, onFrame) => {
       const el = (wide ? 0.62 : FIELD_EL) - (s.z < 0 ? 0.08 : 0.2);
       const bottom = getArea().card;
       const near = wide ? Math.max(12.9 / (HALF * ratio * 0.68), 9.4 / (HALF * 0.88)) * 0.42 : Math.max(3.6 / (HALF * ratio), 3.1 / (HALF * Math.max(0.25, (bottom - 110) / size.h)));
-      return {x: s.x * 0.92, y: s.height * 0.42, z: s.z * 0.92, dist: near / Math.sqrt(state.zoomTo), sx: wide ? 0.2 : 0, sy: wide ? 0.03 : (130 + bottom) / 2 / size.h - 0.5, el, az: s.x * 0.022};
+      return {x: s.x * 0.92, y: s.height * 0.42, z: s.z * 0.92, dist: near, sx: wide ? 0.2 : 0, sy: wide ? 0.03 : (130 + bottom) / 2 / size.h - 0.5, el, az: s.x * 0.022};
     }
-    if (wide) return {x: 0, y: 0.8, z: 0, dist: Math.max(12.9 / (HALF * ratio * 0.68), 9.4 / (HALF * 0.88)) / state.zoomTo, sx: 0.17, sy: 0.05, el: 0.62, az: 0};
+    if (wide) return {x: 0, y: 0.8, z: 0, dist: Math.max(12.9 / (HALF * ratio * 0.68), 9.4 / (HALF * 0.88)), sx: 0.17, sy: 0.05, el: 0.62, az: 0};
     const area = getArea();
     const up = spanUp(plan.kz);
     const down = spanDown(plan.kz);
     const dist = Math.max(spanX(plan.kx) / (2 * HALF * ratio), (up + down) / (2 * HALF * Math.max(0.2, (area.bottom - area.top) / size.h)));
-    return {x: 0, y: 0.8, z: 0, dist: dist / state.zoomTo, sx: 0, sy: (area.top + area.bottom) / 2 / size.h - 0.5 + (up - down) / (4 * HALF * dist), el: FIELD_EL, az: 0};
+    return {x: 0, y: 0.8, z: 0, dist, sx: 0, sy: (area.top + area.bottom) / 2 / size.h - 0.5 + (up - down) / (4 * HALF * dist), el: FIELD_EL, az: 0};
   };
 
   const resize = () => {
@@ -658,18 +658,9 @@ const createVillage = (box, canvas, getArea, onFrame) => {
     },
     focus(key) {
       state.focus = spots.find((s) => s.key === key) || null;
-      state.zoomTo = 1;
       if (state.focus && !reduceMotion) walkTo(state.focus.door.x, state.focus.door.z);
       rest = 0;
       still();
-    },
-    zoom(d) {
-      state.zoomTo = Math.min(1.7, Math.max(0.8, state.zoomTo + d));
-      still();
-    },
-    reset() {
-      state.zoomTo = 1;
-      this.focus(null);
     },
     night(on) {
       state.nightTo = on ? 1 : 0;
@@ -967,14 +958,6 @@ $(function () {
     $(".stage canvas").on("click", (e) => {
       const key = village.pick(e.clientX, e.clientY);
       if (key) openSpot(key, true);
-    });
-    $(".btn-zoom").on("click", function () {
-      const d = Number(this.dataset.zoom);
-      if (d) village.zoom(d);
-      else {
-        openSpot(null);
-        village.reset();
-      }
     });
     let inView = true;
     const sync = () => village.play(inView && !document.hidden);

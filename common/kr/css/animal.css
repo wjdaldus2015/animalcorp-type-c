@@ -178,12 +178,11 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 
 .tools {position: absolute; right: var(--gap); bottom: 28px; display: flex; align-items: center; gap: 10px;}
 .tools button {display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: background .3s ease;}
-.zooms {display: flex;}
-.btn-night, .zooms {border-radius: 46px; background: #fff; box-shadow: 0 5px 18px rgba(60, 40, 10, .16);}
+.tools .btn-night {background: #fff; box-shadow: 0 5px 18px rgba(60, 40, 10, .16);}
 .btn-night .ico {grid-area: 1 / 1; transition: opacity .4s ease, transform .5s ease;}
 .btn-night .ico + .ico, .night .btn-night .ico {opacity: 0; transform: rotate(-60deg);}
 .night .btn-night .ico + .ico {opacity: 1; transform: none;}
-.is-poster .zooms, .is-poster .btn-night {display: none;}
+.is-poster .btn-night {display: none;}
 
 .spread img {position: absolute; width: var(--w, 16vw); height: var(--h, 12vw); object-fit: cover; border-radius: clamp(12px, 1.4vw, 24px);}
 .spread .s1 {--w: 21vw; --h: 15vw; left: 4vw; top: 15%;}
@@ -595,7 +594,6 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .lic {grid-template-columns: 1fr;}
   .map {grid-template-columns: 1fr 1fr;}
   .head h2 {font-size: clamp(28px, 8.4vw, 40px);}
-  .zooms .btn-zoom:nth-child(-n + 2) {display: none;}
   .tools button {width: 44px; height: 44px;}
 }
 @media (max-width: 379px) {
