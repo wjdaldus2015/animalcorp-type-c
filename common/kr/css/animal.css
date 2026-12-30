@@ -235,18 +235,21 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 .grid .mark {position: absolute; right: clamp(18px, 2vw, 32px); bottom: clamp(16px, 1.8vw, 28px); width: clamp(64px, 6.6vw, 112px); height: auto; filter: brightness(0) saturate(100%) invert(24%) sepia(94%) saturate(1500%) hue-rotate(184deg) brightness(92%); transition: transform .6s var(--ease);}
 .grid .pic img {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease);}
 
-/* ---------- 집 모양 모자이크 ---------- */
-.homes {overflow: hidden;}
-.homes ul {display: flex; gap: clamp(6px, .6vw, 10px); width: 108%; margin-left: -4%;}
-.homes li {flex: 1; aspect-ratio: 5 / 8; background: var(--key); color: #fff; clip-path: polygon(50% 0, 100% 24%, 100% 100%, 0 100%, 0 24%);}
-.homes li:nth-child(even) {margin-top: 4.5vw;}
-.homes img {width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease);}
-.homes li p {display: grid; place-content: center; height: 100%; padding-top: 14%; text-align: center; font-family: "Pretendard-Black"; font-size: clamp(16px, 2.3vw, 42px); line-height: 1.25; letter-spacing: -.05em;}
-.homes .c2 {background: var(--lamp); color: var(--ink);}
-.homes .c3 {background: var(--key-deep);}
-.word-band {--time: 46s; position: relative; background: var(--key); color: #0A74C2;}
-.word-band p {display: flex; align-items: center; font-family: "Pretendard-Black"; font-size: clamp(72px, 13vw, 240px); line-height: 1.32; letter-spacing: -.06em; white-space: nowrap;}
-.word-band i {width: .34em; height: .4em; margin: 0 .3em; background: var(--lamp); clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%);}
+/* ---------- 골목길 ---------- */
+.alley-pin {position: relative; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; clip-path: inset(calc(var(--card, 1) * 20px) calc(var(--card, 1) * var(--gap)) round calc(var(--card, 1) * var(--radius)));}
+.alley-pin canvas {display: none;}
+.alley-photo {position: absolute; inset: 0;}
+.alley-photo img {width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;}
+.alley-photo::after {content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(11, 30, 50, .78), rgba(11, 30, 50, 0) 62%); opacity: var(--shade, 1);}
+.alley-photo::before {content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(rgba(255, 214, 130, .35), rgba(255, 178, 62, .75)); opacity: var(--warm, 0);}
+.alley h2 {position: absolute; z-index: 2; left: calc(var(--gap) + clamp(14px, 3vw, 56px)); bottom: clamp(104px, 14vh, 136px); color: #fff; font-size: min(5vw, 92px); line-height: 1.24;}
+.is-walk {height: 300vh;}
+.is-walk .alley-pin {position: sticky; top: 0; background: linear-gradient(#F9C99A, #FCDDB4 40%, #FDEBCF);}
+.is-walk .alley-pin::before, .is-walk .alley-pin::after {content: ""; position: absolute; inset: 0; background: linear-gradient(#6E6FA8, #D98C94 45%, #FBC28C); opacity: var(--dusk, 0);}
+.is-walk .alley-pin::after {background: linear-gradient(#0A1E3C, #17365F 45%, #4A6488); opacity: var(--night, 0);}
+.is-walk canvas {display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;}
+.is-walk .alley-photo {z-index: 2; opacity: 0;}
+.is-walk h2 {z-index: 3; opacity: 0;}
 
 /* ---------- 구조, 실종 ---------- */
 .pair {position: relative; padding: var(--sec) 0; overflow: hidden;}
@@ -432,7 +435,7 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .pins button:hover {background: var(--ink); color: #fff; z-index: 2;}
   .btn-step:hover, .btn-close:hover, .ctrl button:not(.swiper-button-disabled):hover, .tools button:hover {background: var(--lamp);}
   .js .mission a:hover {background-size: 0 .06em;}
-  .diary a:hover img, .grid .pic:hover img, .homes li:hover img, .pet:hover img, .story .ph:hover img {transform: scale(1.06);}
+  .diary a:hover img, .grid .pic:hover img, .pet:hover img, .story .ph:hover img {transform: scale(1.06);}
   .grid .stat {transition: opacity 1s var(--ease), transform 1.2s var(--ease), background .4s ease;}
   .grid .stat:hover {background: var(--lamp);}
   .grid .stat:hover .mark {transform: translateY(-8px) rotate(-6deg);}
@@ -528,9 +531,8 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .diary .cap {padding: 60px 18px 16px;}
   .diary .cap strong {font-size: 17px;}
   .head {flex-wrap: wrap;}
-  .homes ul {width: 100%; margin-left: 0;}
-  .homes li:first-child, .homes li:last-child {display: none;}
-  .homes li p {font-size: 3.8vw;}
+  .alley h2 {font-size: 7.4vw;}
+  .is-walk {height: 260vh;}
   .pair .row, .pair .rev {flex-direction: column; align-items: stretch; gap: 32px;}
   .pair .txt, .pair .rev .txt {text-align: center;}
   .pair .txt p {margin-left: auto; margin-right: auto;}

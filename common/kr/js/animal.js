@@ -1,8 +1,8 @@
 /* 한국 동물보육원 연합회 메인 */
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* [ 3D 마을 ] */
-const createVillage = (box, canvas, getArea, onFrame) => {
+/* [ 3D 재료 : 건물, 동물, 빛 (첫 화면 마을과 골목길이 함께 쓴다) ] */
+const createKit = (canvas) => {
   if (!window.THREE) return null;
 
   const T = window.THREE;
@@ -209,6 +209,97 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   );
   addHouse("school", 4.7, 6.1, 2.6, h.body, h.glow);
 
+  /* 동물 */
+  const animal = (o) => {
+    const root = new T.Group();
+    const body = merge([
+      part(ball(0.42, 18, 14), o.fur, [0, 0.52, 0], [0, 0, 0], [0.86, 0.82, 1.2]),
+      part(ball(0.3, 16, 12), o.belly, [0, 0.46, 0.2], [0, 0, 0], [0.86, 0.82, 1]),
+      ...(o.patch ? [part(ball(0.26, 14, 10), o.patch, [0.14, 0.66, -0.2], [0, 0, 0], [0.9, 0.7, 1.1])] : []),
+      ...(o.scarf ? [part(new T.TorusGeometry(0.27, 0.075, 10, 20), o.scarf, [0, 0.72, 0.32], [1.15, 0, 0])] : []),
+    ], soft);
+    root.add(body);
+    const head = new T.Group();
+    head.position.set(0, 0.92, 0.42);
+    const face = [
+      part(ball(0.4, 20, 16), o.fur, [0, 0.08, 0], [0, 0, 0], [1.04, 0.94, 0.94]),
+      part(ball(0.2, 14, 10), o.belly, [0, -0.04, 0.3], [0, 0, 0], [1.05, 0.75, o.snout]),
+      part(ball(0.055, 10, 8), 0x3b2a22, [0, 0.03, 0.3 + 0.19 * o.snout], [0, 0, 0], [1.25, 0.9, 0.8]),
+      part(ball(0.05, 10, 8), 0x33251f, [-0.16, 0.13, 0.34]), part(ball(0.05, 10, 8), 0x33251f, [0.16, 0.13, 0.34]),
+      part(ball(0.016, 6, 5), 0xffffff, [-0.145, 0.15, 0.385]), part(ball(0.016, 6, 5), 0xffffff, [0.175, 0.15, 0.385]),
+    ];
+    if (o.ear === "flop") face.push(part(ball(0.18, 12, 10), o.patch || o.fur, [-0.37, 0.06, -0.02], [0, 0, -0.25], [0.45, 1.35, 0.8]), part(ball(0.18, 12, 10), o.patch || o.fur, [0.37, 0.06, -0.02], [0, 0, 0.25], [0.45, 1.35, 0.8]));
+    if (o.ear === "point") [-1, 1].forEach((s) => face.push(part(new T.ConeGeometry(0.14, 0.26, 10), o.patch || o.fur, [0.22 * s, 0.46, 0], [0, 0, -0.22 * s]), part(new T.ConeGeometry(0.08, 0.16, 8), 0xf0b2a0, [0.215 * s, 0.44, 0.07], [0, 0, -0.22 * s])));
+    if (o.ear === "long") [-1, 1].forEach((s) => face.push(part(ball(0.12, 12, 10), o.fur, [0.15 * s, 0.6, -0.04], [-0.15, 0, -0.12 * s], [0.75, 2.6, 0.55]), part(ball(0.08, 10, 8), 0xf0b9ab, [0.15 * s, 0.6, 0.015], [-0.15, 0, -0.12 * s], [0.6, 2.7, 0.4])));
+    head.add(merge(face, soft));
+    root.add(head);
+    const legs = [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]].map(([x, z]) => {
+      const leg = new T.Group();
+      leg.position.set(x, 0.36, z);
+      leg.add(merge([part(cyl(0.1, 0.09, 0.32, 10), o.fur, [0, -0.15, 0]), part(ball(0.11, 10, 8), o.belly, [0, -0.28, 0.03], [0, 0, 0], [1, 0.65, 1.15])], soft));
+      root.add(leg);
+      return leg;
+    });
+    const tail = new T.Group();
+    tail.position.set(0, 0.66, -0.46);
+    const t = o.tail;
+    tail.add(merge(t === "puff" ? [part(ball(0.15, 10, 8), o.belly)] : [0, 1, 2, 3, 4].map((i) => part(ball(t === "cat" ? 0.075 : 0.11 - i * 0.01, 10, 8), i > 2 ? o.belly : o.fur, [0, i * (t === "cat" ? 0.15 : 0.09), -Math.sin(i * (t === "cat" ? 0.55 : 0.7)) * 0.17])), soft));
+    root.add(tail);
+    root.scale.setScalar(o.size);
+    island.add(root);
+    return {root, head, legs, tail, step: 0, walk: 0};
+  };
+  const dog = animal({fur: 0xe8b679, belly: 0xfff1da, patch: 0xc4864c, scarf: C.key, ear: "flop", snout: 1.15, size: 1.08});
+  const cat = animal({fur: 0x8c8f96, belly: 0xf7f1e6, patch: 0x6e727a, ear: "point", snout: 0.7, tail: "cat", size: 0.8});
+  const rabbit = animal({fur: 0xf4e6d2, belly: 0xffffff, ear: "long", snout: 0.7, tail: "puff", size: 0.6});
+
+  /* 구름 */
+  const clouds = [[-9, 7.6, -6, 1], [8.5, 8.4, -7, 0.8], [1.5, 9.2, -10, 0.65]].map(([x, y, z, s]) => {
+    const c = merge([part(ico(1, 2), 0xffffff), part(ico(0.75, 2), 0xffffff, [1, -0.15, 0.1]), part(ico(0.7, 2), 0xffffff, [-1, -0.2, 0])], soft);
+    c.receiveShadow = false;
+    c.castShadow = false;
+    c.position.set(x, y, z);
+    c.scale.set(s * 1.2, s * 0.72, s);
+    scene.add(c);
+    c.userData.x = x;
+    return c;
+  });
+
+  /* 빛 */
+  const hemi = new T.HemisphereLight(0xfff0d8, 0xc79a6a, 0.78);
+  const sun = new T.DirectionalLight(0xffc583, 2.1);
+  sun.position.set(-13, 13, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45});
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 5;
+  scene.add(hemi, sun);
+  const tone = {hemiA: new T.Color(0xfff0d8), hemiB: new T.Color(0x6f8fce), sunA: new T.Color(0xffc583), sunB: new T.Color(0x8fb0ff)};
+
+  const turn = (obj, angle, k) => {
+    const d = Math.atan2(Math.sin(angle - obj.rotation.y), Math.cos(angle - obj.rotation.y));
+    obj.rotation.y += d * k;
+  };
+  const pose = (a, walking, dt, time, speed) => {
+    a.walk += ((walking ? 1 : 0) - a.walk) * Math.min(1, dt * 8);
+    a.step += dt * speed;
+    a.legs.forEach((leg, i) => (leg.rotation.x = Math.sin(a.step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.55 * a.walk));
+    a.root.position.y = Math.abs(Math.sin(a.step)) * 0.07 * a.walk;
+    a.head.rotation.z = Math.sin(time * 1.1) * 0.08 * (1 - a.walk);
+    a.head.rotation.x = Math.sin(a.step * 2) * 0.03 * a.walk;
+  };
+
+  return {T, renderer, scene, camera, island, spots, C, part, merge, box3, cyl, ball, ico, soft, lampHead, beamMat, sosMat, dog, cat, rabbit, clouds, hemi, sun, tone, turn, pose};
+};
+
+/* [ 3D 마을 ] */
+const createVillage = (box, canvas, getArea, onFrame) => {
+  const kit = createKit(canvas);
+  if (!kit) return null;
+  const {T, renderer, scene, camera, island, spots, C, part, merge, box3, cyl, ball, ico, lampHead, beamMat, sosMat, dog, cat, rabbit, clouds, hemi, sun, tone, turn, pose} = kit;
+
   /* 지형 : PC 는 둥근 섬, 태블릿과 모바일은 화면 끝까지 이어지는 언덕 */
   const lampGlow = new T.MeshStandardMaterial({color: 0xffe0a0, emissive: 0xffb84d, emissiveIntensity: 1});
   const lampLights = [0, 1, 2, 3].map(() => {
@@ -339,76 +430,8 @@ const createVillage = (box, canvas, getArea, onFrame) => {
     sun.shadow.camera.updateProjectionMatrix();
   };
 
-  /* 동물 */
-  const animal = (o) => {
-    const root = new T.Group();
-    const body = merge([
-      part(ball(0.42, 18, 14), o.fur, [0, 0.52, 0], [0, 0, 0], [0.86, 0.82, 1.2]),
-      part(ball(0.3, 16, 12), o.belly, [0, 0.46, 0.2], [0, 0, 0], [0.86, 0.82, 1]),
-      ...(o.patch ? [part(ball(0.26, 14, 10), o.patch, [0.14, 0.66, -0.2], [0, 0, 0], [0.9, 0.7, 1.1])] : []),
-      ...(o.scarf ? [part(new T.TorusGeometry(0.27, 0.075, 10, 20), o.scarf, [0, 0.72, 0.32], [1.15, 0, 0])] : []),
-    ], soft);
-    root.add(body);
-    const head = new T.Group();
-    head.position.set(0, 0.92, 0.42);
-    const face = [
-      part(ball(0.4, 20, 16), o.fur, [0, 0.08, 0], [0, 0, 0], [1.04, 0.94, 0.94]),
-      part(ball(0.2, 14, 10), o.belly, [0, -0.04, 0.3], [0, 0, 0], [1.05, 0.75, o.snout]),
-      part(ball(0.055, 10, 8), 0x3b2a22, [0, 0.03, 0.3 + 0.19 * o.snout], [0, 0, 0], [1.25, 0.9, 0.8]),
-      part(ball(0.05, 10, 8), 0x33251f, [-0.16, 0.13, 0.34]), part(ball(0.05, 10, 8), 0x33251f, [0.16, 0.13, 0.34]),
-      part(ball(0.016, 6, 5), 0xffffff, [-0.145, 0.15, 0.385]), part(ball(0.016, 6, 5), 0xffffff, [0.175, 0.15, 0.385]),
-    ];
-    if (o.ear === "flop") face.push(part(ball(0.18, 12, 10), o.patch || o.fur, [-0.37, 0.06, -0.02], [0, 0, -0.25], [0.45, 1.35, 0.8]), part(ball(0.18, 12, 10), o.patch || o.fur, [0.37, 0.06, -0.02], [0, 0, 0.25], [0.45, 1.35, 0.8]));
-    if (o.ear === "point") [-1, 1].forEach((s) => face.push(part(new T.ConeGeometry(0.14, 0.26, 10), o.patch || o.fur, [0.22 * s, 0.46, 0], [0, 0, -0.22 * s]), part(new T.ConeGeometry(0.08, 0.16, 8), 0xf0b2a0, [0.215 * s, 0.44, 0.07], [0, 0, -0.22 * s])));
-    if (o.ear === "long") [-1, 1].forEach((s) => face.push(part(ball(0.12, 12, 10), o.fur, [0.15 * s, 0.6, -0.04], [-0.15, 0, -0.12 * s], [0.75, 2.6, 0.55]), part(ball(0.08, 10, 8), 0xf0b9ab, [0.15 * s, 0.6, 0.015], [-0.15, 0, -0.12 * s], [0.6, 2.7, 0.4])));
-    head.add(merge(face, soft));
-    root.add(head);
-    const legs = [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]].map(([x, z]) => {
-      const leg = new T.Group();
-      leg.position.set(x, 0.36, z);
-      leg.add(merge([part(cyl(0.1, 0.09, 0.32, 10), o.fur, [0, -0.15, 0]), part(ball(0.11, 10, 8), o.belly, [0, -0.28, 0.03], [0, 0, 0], [1, 0.65, 1.15])], soft));
-      root.add(leg);
-      return leg;
-    });
-    const tail = new T.Group();
-    tail.position.set(0, 0.66, -0.46);
-    const t = o.tail;
-    tail.add(merge(t === "puff" ? [part(ball(0.15, 10, 8), o.belly)] : [0, 1, 2, 3, 4].map((i) => part(ball(t === "cat" ? 0.075 : 0.11 - i * 0.01, 10, 8), i > 2 ? o.belly : o.fur, [0, i * (t === "cat" ? 0.15 : 0.09), -Math.sin(i * (t === "cat" ? 0.55 : 0.7)) * 0.17])), soft));
-    root.add(tail);
-    root.scale.setScalar(o.size);
-    island.add(root);
-    return {root, head, legs, tail, step: 0, walk: 0};
-  };
-  const dog = animal({fur: 0xe8b679, belly: 0xfff1da, patch: 0xc4864c, scarf: C.key, ear: "flop", snout: 1.15, size: 1.08});
-  const cat = animal({fur: 0x8c8f96, belly: 0xf7f1e6, patch: 0x6e727a, ear: "point", snout: 0.7, tail: "cat", size: 0.8});
-  const rabbit = animal({fur: 0xf4e6d2, belly: 0xffffff, ear: "long", snout: 0.7, tail: "puff", size: 0.6});
   dog.root.position.set(0, 0, 11);
   dog.root.rotation.y = Math.PI;
-
-  /* 구름 */
-  const clouds = [[-9, 7.6, -6, 1], [8.5, 8.4, -7, 0.8], [1.5, 9.2, -10, 0.65]].map(([x, y, z, s]) => {
-    const c = merge([part(ico(1, 2), 0xffffff), part(ico(0.75, 2), 0xffffff, [1, -0.15, 0.1]), part(ico(0.7, 2), 0xffffff, [-1, -0.2, 0])], soft);
-    c.receiveShadow = false;
-    c.castShadow = false;
-    c.position.set(x, y, z);
-    c.scale.set(s * 1.2, s * 0.72, s);
-    scene.add(c);
-    c.userData.x = x;
-    return c;
-  });
-
-  /* 빛 */
-  const hemi = new T.HemisphereLight(0xfff0d8, 0xc79a6a, 0.78);
-  const sun = new T.DirectionalLight(0xffc583, 2.1);
-  sun.position.set(-13, 13, 9);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45});
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.03;
-  sun.shadow.radius = 5;
-  scene.add(hemi, sun);
-  const tone = {hemiA: new T.Color(0xfff0d8), hemiB: new T.Color(0x6f8fce), sunA: new T.Color(0xffc583), sunB: new T.Color(0x8fb0ff)};
 
   /* 화면 상태 */
   const state = {night: 0, nightTo: 0, zoom: 1, zoomTo: 1, focus: null, mx: 0, my: 0, hover: null};
@@ -495,18 +518,6 @@ const createVillage = (box, canvas, getArea, onFrame) => {
       for (let i = 0; i <= n; i++) route.push(new T.Vector3(Math.cos(from + (diff * i) / n) * 2.2, 0, Math.sin(from + (diff * i) / n) * 2.2));
     }
     route.push(new T.Vector3(x, 0, z));
-  };
-  const turn = (obj, angle, k) => {
-    const d = Math.atan2(Math.sin(angle - obj.rotation.y), Math.cos(angle - obj.rotation.y));
-    obj.rotation.y += d * k;
-  };
-  const pose = (a, walking, dt, time, speed) => {
-    a.walk += ((walking ? 1 : 0) - a.walk) * Math.min(1, dt * 8);
-    a.step += dt * speed;
-    a.legs.forEach((leg, i) => (leg.rotation.x = Math.sin(a.step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.55 * a.walk));
-    a.root.position.y = Math.abs(Math.sin(a.step)) * 0.07 * a.walk;
-    a.head.rotation.z = Math.sin(time * 1.1) * 0.08 * (1 - a.walk);
-    a.head.rotation.x = Math.sin(a.step * 2) * 0.03 * a.walk;
   };
   walkTo(1.7, 1.6);
 
@@ -671,6 +682,215 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   };
 };
 
+/* [ 3D 골목길 : 강아지를 따라 걷다가 입양의 집 창문 속으로 들어간다 ] */
+const createAlley = (section) => {
+  const pin = section.querySelector(".alley-pin");
+  const photo = section.querySelector(".alley-photo");
+  const copy = section.querySelector("h2");
+  const kit = createKit(section.querySelector("canvas"));
+  if (!kit) return null;
+  const {T, renderer, scene, camera, spots, C, part, merge, box3, cyl, ball, ico, lampHead, beamMat, sosMat, dog, cat, rabbit, clouds, hemi, sun, tone, turn, pose} = kit;
+
+  const small = window.innerWidth < 768;
+  const HOME = -23; // 입양의 집 위치
+  const pane = {y: 2.35, z: HOME + 1.27, half: 0.18}; // 들어갈 창문
+  const ground = [];
+  const bulbs = [];
+  const houses = [];
+  const lampMat = new T.MeshStandardMaterial({color: 0xffe0a0, emissive: 0xffb84d, emissiveIntensity: 1});
+
+  spots.forEach((s) => (s.group.visible = s.hit.visible = false));
+  clouds.forEach((c) => (c.visible = false));
+  rabbit.root.visible = false;
+
+  const house = (key, x, z, ry) => {
+    const source = spots.find((s) => s.key === key);
+    const group = source.group.clone();
+    const light = source.light.clone();
+    group.children[1].material = light;
+    group.visible = true;
+    group.position.set(x, 0, z);
+    group.rotation.y = ry;
+    scene.add(group);
+    houses.push({light, z});
+  };
+  const tree = (x, z, s, i) => {
+    if (i % 3 === 0) {
+      ground.push(part(cyl(0.12, 0.17, 0.7, 6), C.dark, [x, 0.35 * s, z], [0, 0, 0], [s, s, s]));
+      [[0.95, 1.2, 1.1], [0.75, 1.05, 1.75], [0.5, 0.9, 2.35]].forEach((v, n) => ground.push(part(new T.ConeGeometry(v[0], v[1], 9), [0x5f8a5a, 0x6b9862, 0x7ba66d][n], [x, v[2] * s, z], [0, i, 0], [s, s, s])));
+      return;
+    }
+    const leaf = i % 3 === 1 ? [0x8fae5b, 0x9dbb68] : [0xe3a64c, 0xedba62];
+    ground.push(part(cyl(0.13, 0.18, 0.9, 6), C.wood, [x, 0.45 * s, z], [0, 0, 0], [s, s, s]), part(ico(0.85), leaf[0], [x, 1.5 * s, z], [0, i, 0], [s, s, s]), part(ico(0.55), leaf[1], [x + 0.4 * s, 2 * s, z + 0.2], [i, 0, 0], [s, s, s]));
+  };
+  const bush = (x, z, i) => ground.push(part(ico(0.36), 0x86a557, [x, 0.22, z], [i, i, 0]), part(ico(0.26), 0x9cba69, [x + 0.34, 0.16, z + 0.12], [0, i, 0]), part(ico(0.08, 0), i % 2 ? C.white : C.coral, [x + 0.08, 0.56, z + 0.16]), part(ico(0.08, 0), C.honey, [x + 0.36, 0.42, z + 0.2]));
+  const lamp = (x, z) => {
+    ground.push(part(cyl(0.05, 0.08, 1.7, 6), C.dark, [x, 0.85, z]), part(new T.ConeGeometry(0.24, 0.2, 8), C.dark, [x, 1.98, z]));
+    bulbs.push(part(cyl(0.14, 0.1, 0.26, 8), 0xffffff, [x, 1.78, z]));
+  };
+  const fence = (x1, x2, z) => {
+    for (let x = x1; x <= x2 + 0.01; x += 1.2) ground.push(part(box3(0.12, 0.5, 0.12), C.white, [x, 0.25, z]));
+    ground.push(part(box3(x2 - x1, 0.08, 0.05), C.white, [(x1 + x2) / 2, 0.34, z]));
+  };
+
+  ground.push(
+    part(box3(120, 0.5, 90), C.grass, [0, -0.25, -20]), part(box3(2.7, 0.07, 42), C.path, [0, 0.03, HOME + 22.4]),
+    part(ball(1, 40, 16), 0xb4c583, [-22, -1, HOME - 17], [0, 0, 0], [26, 7.5, 8]), part(ball(1, 40, 16), 0xbfca8e, [20, -1, HOME - 21], [0, 0, 0], [30, 9.5, 8])
+  );
+  [["school", -1, 5], ["intake", 1, 1.5], ["branch", -1, -3], ["hotel", 1, -7.5], ["detective", -1, -11.5], ["rescue", 1, -14.5]].forEach(([key, d, z], i) => {
+    house(key, d * 4.6, z, -d * 1.05);
+    ground.push(part(box3(3.4, 0.06, 1), C.path, [d * 2.3, 0.025, z + 0.5]));
+    bush(d * 2.3, z + 2.6, i);
+    tree(d * 8, z - 1.5, 1.1, i);
+    tree(d * 5, z - 4, 0.8, i + 1);
+    lamp(-d * 1.75, z + 1);
+  });
+  house("adopt", 0, HOME, 0);
+  /* 들어갈 창문 : 나무 창틀과 꽃 화분 */
+  [-1, 1].forEach((d) => ground.push(
+    part(box3(0.05, 0.46, 0.09), C.wood, [d * 0.205, pane.y, pane.z]),
+    part(box3(0.46, 0.05, 0.09), C.wood, [0, pane.y + d * 0.205, pane.z])
+  ));
+  ground.push(part(box3(0.58, 0.05, 0.18), C.dark, [0, pane.y - 0.25, pane.z + 0.04]));
+  [-0.2, -0.07, 0.07, 0.2].forEach((x, i) => ground.push(part(ico(0.045, 0), i % 2 ? C.coral : C.white, [x, pane.y - 0.2, pane.z + 0.09])));
+  [-1, 1].forEach((d) => {
+    fence(d > 0 ? 1.8 : -7.8, d > 0 ? 7.8 : -1.8, HOME + 3.4);
+    tree(d * 4, HOME - 1, 1.2, d + 2);
+    tree(d * 6.6, HOME + 1, 1, d + 4);
+    lamp(d * 1.9, HOME + 4.4);
+    bush(d * 2.7, HOME + 2.4, d + 1);
+  });
+  for (let i = 0; i < (small ? 6 : 12); i++) tree((i % 2 ? 1 : -1) * (11 + ((i * 1.9) % 6)), 2 - i * (small ? 5 : 2.6), 1.1 + (i % 3) * 0.2, i);
+  scene.add(merge(ground), merge(bulbs, lampMat), sun.target);
+  const glow = [0, 1, 2, 3].map((i) => {
+    const l = new T.PointLight(0xffb050, 0, 9, 2);
+    l.position.set(i % 2 ? 1.7 : -1.7, 1.9, HOME + 4.6 + (i >> 1) * 5);
+    scene.add(l);
+    return l;
+  });
+
+  const fogs = [0xfbdcb4, 0xe0a59c, 0x3d587e].map((c) => new T.Color(c));
+  scene.fog = new T.Fog(0xfbdcb4, 15, 56);
+  camera.near = 0.1;
+  if (small) sun.shadow.mapSize.set(1024, 1024);
+
+  const ease = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const look = new T.Vector3();
+  const corner = new T.Vector3();
+  let w = 0;
+  let h = 0;
+  let now = -1;
+  let time = 0;
+
+  const draw = (dt) => {
+    if (pin.clientWidth !== w || pin.clientHeight !== h) {
+      w = pin.clientWidth;
+      h = pin.clientHeight;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.fov = w / h < 0.95 ? 52 : 36;
+    }
+    const r = section.getBoundingClientRect();
+    const goal = Math.min(1, Math.max(0, -r.top / (r.height - h)));
+    now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-dt * 5));
+    time += dt;
+
+    /* 카메라 : 골목을 지나 창문까지 한 번에 이어진다 */
+    const u = Math.min(1, now / 0.7);
+    const far = 0.2 + 32 * Math.pow(1 - u, 1.6);
+    const z = pane.z + far;
+    const aim = ease(0.2, 0.62, u);
+    camera.position.set(Math.sin(u * 5) * 0.35 * (1 - aim), mix(3.1, pane.y, ease(0, 0.75, u)), z);
+    look.set(0, mix(1.6, pane.y, aim), mix(z - 12, pane.z, aim));
+    camera.lookAt(look);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    /* 해 질 녘에서 밤으로 */
+    const n = ease(0.12, 0.7, u);
+    hemi.color.lerpColors(tone.hemiA, tone.hemiB, n);
+    hemi.intensity = 0.78 - n * 0.3;
+    sun.color.lerpColors(tone.sunA, tone.sunB, n);
+    sun.intensity = 2.1 - n * 1.55;
+    sun.position.set(-13, 13, z + 2);
+    sun.target.position.set(0, 0, z - 9);
+    lampMat.emissiveIntensity = 0.7 + n * 1.9;
+    beamMat.opacity = 0.1 + n * 0.1;
+    glow.forEach((l) => (l.intensity = n * 1.5));
+    if (n < 0.5) scene.fog.color.lerpColors(fogs[0], fogs[1], n * 2);
+    else scene.fog.color.lerpColors(fogs[1], fogs[2], n * 2 - 1);
+    houses.forEach((v) => (v.light.emissiveIntensity = mix(0.25, 2, Math.max(ease(20, 11, z - v.z), n * 0.85))));
+    lampHead.rotation.y = Math.sin(time * 0.35) * 1.1;
+    sosMat.emissiveIntensity = 0.8 + Math.sin(time * 2.2) * 0.5;
+    pin.style.setProperty("--dusk", ease(0, 0.5, n) * (1 - ease(0.6, 1, n)));
+    pin.style.setProperty("--night", ease(0.45, 1, n));
+
+    /* 동물 : 앞서 걷다가 집 앞 양옆에 선다 */
+    const stop = HOME + 3;
+    const step = Math.max(z - (camera.fov > 40 ? 12 : 11), stop);
+    const side = ease(stop + 4, stop, step);
+    [[dog, mix(0.45, 1.15, side), 0], [cat, mix(-0.6, -1.15, side), 0.4]].forEach(([a, x, gap]) => {
+      const move = step + gap - a.root.position.z;
+      const walking = Math.abs(move) > 0.004;
+      a.root.position.set(x, 0, step + gap);
+      pose(a, walking, dt, time, 10);
+      a.tail.rotation.z = Math.sin(time * (a === cat ? 1.8 : 9)) * 0.4;
+      turn(a.root, walking ? (move < 0 ? Math.PI : 0) : x * -0.25, Math.min(1, dt * 7));
+    });
+
+    /* 사진 : 창문 자리에 맞춰 두고 창문과 함께 커진다 */
+    corner.set(-pane.half, pane.y + pane.half, pane.z).project(camera);
+    const left = (corner.x * 0.5 + 0.5) * w;
+    const top = (-corner.y * 0.5 + 0.5) * h;
+    corner.set(pane.half, pane.y - pane.half, pane.z).project(camera);
+    const pw = (corner.x * 0.5 + 0.5) * w - left;
+    const ph = (-corner.y * 0.5 + 0.5) * h - top;
+    const full = u > 0.995 || (pw >= w && ph >= h);
+    const scale = full ? 1 : Math.min(1, Math.max(pw / w, ph / h));
+    const cutX = full ? 0 : Math.max(0, (w - pw / scale) / 2);
+    const cutY = full ? 0 : Math.max(0, (h - ph / scale) / 2);
+    const cx = full ? 0 : (left + pw / 2 - w / 2) * (1 - ease(0.7, 1, scale));
+    const cy = full ? 0 : (top + ph / 2 - h / 2) * (1 - ease(0.7, 1, scale));
+    photo.style.opacity = ease(0.54, 0.76, u);
+    photo.style.setProperty("--warm", 1 - ease(0.12, 0.9, scale));
+    photo.style.transform = `translate(${cx}px, ${cy}px) scale(${scale})`;
+    photo.style.clipPath = full ? "none" : `inset(${cutY}px ${cutX}px)`;
+    const say = ease(0.7, 0.8, now);
+    photo.style.setProperty("--shade", say);
+    copy.style.opacity = say;
+    copy.style.transform = `translateY(${(1 - say) * 36}px)`;
+
+    /* 위아래 구역과는 둥근 카드로 이어진다 */
+    pin.style.setProperty("--card", Math.max(ease(0, 1, r.top / h), ease(0.9, 1, now)));
+    if (!full) renderer.render(scene, camera);
+  };
+
+  let running = false;
+  let last = 0;
+  const loop = (t) => {
+    if (!running) return;
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (t - last) / 1000);
+    last = t;
+    draw(dt);
+  };
+  draw(0);
+  return {
+    play(on) {
+      if (on === running) return;
+      running = on;
+      if (!on) return;
+      last = performance.now();
+      requestAnimationFrame(loop);
+    },
+  };
+};
+
 $(function () {
   gsap.registerPlugin(ScrollTrigger);
 
@@ -739,6 +959,23 @@ $(function () {
     });
   });
   $stage.addClass(village ? "is-3d" : "is-poster");
+
+  /* [ 골목길 : 높이는 처음부터 잡아 두고, 가까워지면 만든다. 3D 를 못 쓰면 사진과 문장만 보인다 ] */
+  const alleyEl = document.querySelector(".alley");
+  if (village && !reduceMotion) {
+    alleyEl.classList.add("is-walk");
+    new IntersectionObserver((list, io) => {
+      if (!list[list.length - 1].isIntersecting) return;
+      io.disconnect();
+      const alley = createAlley(alleyEl);
+      if (alley) {
+        new IntersectionObserver((v) => alley.play(v[v.length - 1].isIntersecting), {rootMargin: "10%"}).observe(alleyEl);
+        return;
+      }
+      alleyEl.classList.remove("is-walk");
+      ScrollTrigger.refresh();
+    }, {rootMargin: "150%"}).observe(alleyEl);
+  }
 
   let lastPin = null;
   const openSpot = (key, move) => {
