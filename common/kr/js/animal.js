@@ -1007,14 +1007,14 @@ $(function () {
     tl.to(".stage-ui", {autoAlpha: 0, duration: 0.1}, 0.02)
       .to($frame, {scale: 0.4, borderRadius: 60, duration: 0.45, ease: "power2.inOut"}, 0.04)
       .fromTo($photos, {
-        x: (i, el) => window.innerWidth / 2 - (el.offsetLeft + el.offsetWidth / 2),
-        y: (i, el) => $stage[0].clientHeight / 2 - (el.offsetTop + el.offsetHeight / 2),
+        x: (i, el) => window.innerWidth / 2 - (el.parentNode.offsetLeft + el.offsetLeft + el.offsetWidth / 2),
+        y: (i, el) => $stage[0].clientHeight / 2 - (el.parentNode.offsetTop + el.offsetTop + el.offsetHeight / 2),
         scale: 0.35,
       }, {x: 0, y: 0, scale: 1, duration: 0.45, stagger: 0.012, ease: "power2.out"}, 0.12)
       .to($stage, {backgroundColor: "#FFD66B", duration: 0.2}, 0.52)
       .to($frame, {scale: 0.05, autoAlpha: 0, duration: 0.2, ease: "power2.in"}, 0.5)
       .fromTo(".spread-copy", {autoAlpha: 0, y: 40}, {autoAlpha: 1, y: 0, duration: 0.18}, 0.66)
-      .to($photos, {y: (i) => (i % 2 ? -50 : -90) * (window.innerWidth < 768 ? 0.2 : 1), duration: 0.22, ease: "none"}, 0.78);
+      .to($photos, {y: (i) => (window.innerWidth < 992 ? 0 : i % 2 ? -50 : -90), duration: 0.22, ease: "none"}, 0.78);
   }
 
   /* [ 소개 문장 : 컴퓨터 자판으로 치듯 자음, 모음, 받침 순으로 조합된다 ] */

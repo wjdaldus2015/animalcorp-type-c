@@ -494,6 +494,30 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .map {grid-template-columns: repeat(3, 1fr);}
   .news ul {grid-template-columns: 1fr;}
 }
+/* 사진 펼침 : 태블릿, 모바일은 문장 아래에 겹치지 않게 채운다 */
+@media (max-width: 991px) {
+  .stage {--fs: min(8.6vw, 7vh, 56px);}
+  .spread-copy {top: 86px; margin-top: 0; font-size: var(--fs);}
+  .spread {position: absolute; inset: calc(86px + var(--fs) * 2.4 + clamp(14px, 2.6vh, 28px)) var(--gap) calc(100px + clamp(0px, 560px - 100vh, 80px)); display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 14px);}
+  .spread img {position: static; width: 100%; height: 100%; min-width: 0; min-height: 0;}
+  .spread .s1 {grid-area: 1 / 1 / 2 / 3;}
+  .spread .s4 {grid-area: 1 / 3 / 2 / 4;}
+  .spread .s2 {grid-area: 1 / 4 / 2 / 5;}
+  .spread .s8 {grid-area: 2 / 1 / 3 / 2;}
+  .spread .s3 {grid-area: 2 / 2 / 3 / 3;}
+  .spread .s5 {grid-area: 2 / 3 / 3 / 5;}
+  .spread .s6, .spread .s7, .spread .s9 {display: none;}
+}
+@media (max-width: 991px) and (max-aspect-ratio: 4/5) {
+  .spread {grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr));}
+  .spread .s1 {grid-area: 1 / 1 / 2 / 5;}
+  .spread .s4 {grid-area: 1 / 5 / 2 / 7;}
+  .spread .s2 {grid-area: 2 / 1 / 3 / 3;}
+  .spread .s5 {grid-area: 2 / 3 / 3 / 7;}
+  .spread .s6 {display: block; grid-area: 3 / 1 / 4 / 4;}
+  .spread .s7 {display: block; grid-area: 3 / 4 / 4 / 7;}
+  .spread .s3, .spread .s8 {display: none;}
+}
 @media (max-width: 767px) {
   body {font-size: 16px;}
   .header .logo {left: var(--gap); top: 10px; width: 186px; height: 48px; justify-items: start; transform: none;}
@@ -515,14 +539,6 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .spot-card {bottom: 16px; padding: 24px 22px 20px;}
   .spot-card .btns {margin: 16px 0 14px;}
   .spot-card .btn {padding: 0 16px; font-size: 15px;}
-  .spread .s1 {--w: 44vw; --h: 32vw; left: 4vw; top: 14%;}
-  .spread .s2 {--w: 28vw; --h: 36vw; left: 6vw; top: 33%; display: none;}
-  .spread .s3 {--w: 36vw; --h: 27vw; left: auto; right: 4vw; top: 11%;}
-  .spread .s4 {--w: 28vw; --h: 34vw; right: 6vw; top: 27%;}
-  .spread .s5 {--w: 46vw; --h: 31vw; right: 4vw; bottom: 6%;}
-  .spread .s6 {--w: 38vw; --h: 27vw; left: 4vw; bottom: 9%;}
-  .spread .s7 {--w: 40vw; --h: 27vw; left: 8vw; bottom: 22%;}
-  .spread .s8, .spread .s9 {display: none;}
   .mission h2 {font-size: min(8.4vw, 60px);}
   .mission .half {display: block;}
   .diary .cap {padding: 60px 18px 16px;}
