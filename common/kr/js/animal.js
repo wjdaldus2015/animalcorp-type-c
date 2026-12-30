@@ -846,8 +846,8 @@ $(function () {
 
   /* [ 소개 문장 : 컴퓨터 자판으로 치듯 자음, 모음, 받침 순으로 조합된다 ] */
   if (!reduceMotion) {
-    const KEY = 0.028; // 자판 한 번 누르는 시간(초), 클수록 느리다
-    const REST = 0.3; // 쉼표 뒤에 쉬는 시간(초)
+    const KEY = 0.036; // 자판 한 번 누르는 시간(초), 클수록 느리다
+    const REST = 0.35; // 줄이 바뀔 때 쉬는 시간(초)
     const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
     const TWICE = {9: 8, 10: 8, 11: 8, 14: 13, 15: 13, 16: 13, 19: 18}; // 두 번 눌러 만드는 모음 : 먼저 누르는 모음
     const spell = (c) => {
@@ -871,12 +871,12 @@ $(function () {
     let clock = 0.7; // 커서만 깜빡이다가 시작
     chars.forEach((el, i) => {
       if (i && $(el).closest(".w")[0] !== $(chars[i - 1]).closest(".w")[0]) clock += KEY * 1.6;
+      if (i && $(el).closest(".ln")[0] !== $(chars[i - 1]).closest(".ln")[0]) clock += REST;
       const keys = spell(el.textContent);
       keys.forEach((key, k) => {
         strokes.push({at: clock, el, key, done: k === keys.length - 1});
         clock += KEY;
       });
-      if (el.textContent === ",") clock += REST;
     });
     let typed = 0;
     let $caret = $(chars[0]).addClass("caret first");

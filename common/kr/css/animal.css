@@ -200,7 +200,8 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 
 /* ---------- 소개, 활동소식 ---------- */
 .mission {padding: var(--sec) var(--gap) calc(var(--sec) + 14vw); background: var(--key-deep); color: #fff;}
-.mission h2 {text-wrap: pretty; max-width: 1720px; margin: 0 auto; font-size: clamp(34px, 6.4vw, 116px); line-height: 1.24;}
+.mission h2 {text-wrap: pretty; max-width: 1720px; margin: 0 auto; font-size: min(4.9vw, 92px); line-height: 1.32;}
+.mission .ln {display: block;}
 .mission .w {display: inline-block; white-space: nowrap;}
 .mission .ch {position: relative;}
 .mission .ch:not(.on) {-webkit-text-fill-color: transparent;}
@@ -522,7 +523,8 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .spread .s6 {--w: 38vw; --h: 27vw; left: 4vw; bottom: 9%;}
   .spread .s7 {--w: 40vw; --h: 27vw; left: 8vw; bottom: 22%;}
   .spread .s8, .spread .s9 {display: none;}
-  .mission h2 {font-size: clamp(33px, 9.6vw, 60px);}
+  .mission h2 {font-size: min(8.4vw, 60px);}
+  .mission .half {display: block;}
   .diary .cap {padding: 60px 18px 16px;}
   .diary .cap strong {font-size: 17px;}
   .head {flex-wrap: wrap;}
