@@ -85,25 +85,10 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   /* 섬 */
   const island = new T.Group();
   scene.add(island);
-  const ground = [
-    part(cyl(12, 12.2, 0.5, 56), C.grass, [0, -0.25, 0]),
-    part(cyl(12.2, 11.6, 0.7, 56), 0xc79a62, [0, -0.85, 0]),
-    part(cyl(11.6, 10.2, 0.9, 56), 0xa87a4b, [0, -1.65, 0]),
-    part(cyl(2.9, 2.9, 0.08, 36), C.path, [0, 0.03, 0]),
-    part(cyl(1.3, 1.45, 0.34, 20), C.stone, [0, 0.17, 0]),
-  ];
-  const road = (x1, z1, x2, z2, w = 1.05) => {
-    const len = Math.hypot(x2 - x1, z2 - z1);
-    ground.push(part(box3(w, 0.07, len), C.path, [(x1 + x2) / 2, 0.025, (z1 + z2) / 2], [0, Math.atan2(x2 - x1, z2 - z1), 0]));
-  };
-  road(0, 2, 0, 11.7, 1.5);
-
   /* 건물 : 창문은 따로 묶어 불빛을 조절 */
   const spots = [];
   const addHouse = (key, x, z, height, body, glow, extra) => {
     const group = new T.Group();
-    group.position.set(x, 0, z);
-    group.rotation.y = Math.atan2(-x, 13 - z) * 0.75;
     group.add(merge(body));
     const light = new T.MeshStandardMaterial({color: 0xffd98a, emissive: 0xffb23e, emissiveIntensity: 0.9, roughness: 0.6});
     const glowMesh = merge(glow, light);
@@ -112,13 +97,9 @@ const createVillage = (box, canvas, getArea, onFrame) => {
     if (extra) group.add(extra);
     island.add(group);
     const hit = new T.Mesh(box3(3.6, height + 0.6, 3.4), new T.MeshBasicMaterial({visible: false}));
-    hit.position.set(x, height / 2, z);
     hit.userData.key = key;
     island.add(hit);
-    const d = Math.hypot(x, z);
-    const door = new T.Vector3(x - (x / d) * 2.7, 0, z - (z / d) * 2.7);
-    road((x / d) * 2.4, (z / d) * 2.4, x * 0.88, z * 0.88);
-    spots.push({key, group, hit, light, door, x, z, height, hover: 0, lift: 0});
+    spots.push({key, group, hit, light, door: new T.Vector3(), baseX: x, baseZ: z, x, z, height, hover: 0});
     return group;
   };
   const win = (x, y, z, w = 0.42, h = 0.52, ry = 0) => part(box3(w, h, 0.06), 0xffffff, [x, y, z], [0, ry, 0]);
@@ -228,54 +209,135 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   );
   addHouse("school", 4.7, 6.1, 2.6, h.body, h.glow);
 
-  /* 연못, 광장 나무, 울타리 */
-  ground.push(
-    part(cyl(1.75, 1.75, 0.06, 28), C.stone, [-9, 0.03, 5.6], [0, 0, 0], [1, 1, 0.72]),
-    part(cyl(1.55, 1.55, 0.08, 28), 0x7fb9d6, [-9, 0.05, 5.6], [0, 0, 0], [1, 1, 0.7]),
-    part(cyl(0.18, 0.28, 1.2, 8), C.wood, [0, 0.9, 0]),
-    part(ico(0.78), 0xe7b04c, [0, 1.95, 0]), part(ico(0.54), 0xf0c25e, [0.5, 1.68, 0.2]), part(ico(0.52), 0xdf9d45, [-0.48, 1.72, 0.1]), part(ico(0.4), 0xf4cf78, [0.06, 2.46, 0.06])
-  );
-  for (let i = 0; i < 40; i++) {
-    const a = Math.PI / 2 + 0.16 + (i / 39) * (Math.PI * 2 - 0.32);
-    ground.push(part(box3(0.12, 0.5, 0.12), C.white, [Math.cos(a) * 11.6, 0.25, Math.sin(a) * 11.6]));
-    if (i < 39) {
-      const b = a + (Math.PI * 2 - 0.32) / 78;
-      ground.push(part(box3(1.82, 0.08, 0.05), C.white, [Math.cos(b) * 11.58, 0.34, Math.sin(b) * 11.58], [0, Math.PI / 2 - b, 0]));
-    }
-  }
-
-  /* 나무, 덤불 */
-  const trees = [];
-  [[-3.1, -9.2, 1.1], [3, -9.4, 1.2], [-9.7, -2.6, 1], [9.7, -2.4, 1.05], [-4.2, -7.9, 0.8], [3.9, -7.6, 0.75], [-9.2, -5.2, 1.15], [9.2, -5.4, 1.1], [9.6, 4.4, 1], [8.1, 6.6, 0.85], [-6.6, 8.4, 0.8], [6.9, 8.4, 0.95], [-2.2, 9.6, 0.7], [2.5, 9.7, 0.75], [-10.4, 3.3, 0.8]].forEach(([x, z, s], i) => {
-    if (i % 3 === 0) {
-      trees.push(part(cyl(0.12, 0.17, 0.7, 6), C.dark, [x, 0.35 * s, z], [0, 0, 0], [s, s, s]));
-      [[0.95, 1.2, 1.1], [0.75, 1.05, 1.75], [0.5, 0.9, 2.35]].forEach((v, n) => trees.push(part(new T.ConeGeometry(v[0], v[1], 9), [0x5f8a5a, 0x6b9862, 0x7ba66d][n], [x, v[2] * s, z], [0, i, 0], [s, s, s])));
-    } else {
-      const tone = i % 3 === 1 ? [0x8fae5b, 0x9dbb68] : [0xe3a64c, 0xedba62];
-      trees.push(part(cyl(0.13, 0.18, 0.9, 6), C.wood, [x, 0.45 * s, z], [0, 0, 0], [s, s, s]), part(ico(0.85), tone[0], [x, 1.5 * s, z], [0, i, 0], [s, s, s]), part(ico(0.55), tone[1], [x + 0.4 * s, 2 * s, z + 0.2], [i, 0, 0], [s, s, s]));
-    }
-  });
-  [[-2.9, -4.4], [2.9, -4.4], [-4.9, -1.6], [5, -1.5], [-5, 2.7], [4.9, 3], [-1.7, 5.2], [1.7, 5.4], [-7.2, 7.1], [10.4, 1.9], [-1.6, 7.6], [1.7, 7.9]].forEach(([x, z], i) => {
-    trees.push(part(ico(0.36), 0x86a557, [x, 0.22, z], [i, i, 0]), part(ico(0.26), 0x9cba69, [x + 0.34, 0.16, z + 0.12], [0, i, 0]), part(ico(0.08, 0), i % 2 ? C.white : C.coral, [x + 0.08, 0.56, z + 0.16]), part(ico(0.08, 0), C.honey, [x + 0.36, 0.42, z + 0.2]));
-  });
-  island.add(merge(trees));
-
-  /* 가로등 */
+  /* 지형 : PC 는 둥근 섬, 태블릿과 모바일은 화면 끝까지 이어지는 언덕 */
   const lampGlow = new T.MeshStandardMaterial({color: 0xffe0a0, emissive: 0xffb84d, emissiveIntensity: 1});
-  const lampLights = [];
-  const lampBulbs = [];
-  [[-1.25, 9.2], [1.25, 6.4], [-2.6, 2], [2.6, 2], [-2.5, -2.4], [2.5, -2.4]].forEach(([x, z], i) => {
-    ground.push(part(cyl(0.05, 0.08, 1.7, 6), C.dark, [x, 0.85, z]), part(new T.ConeGeometry(0.24, 0.2, 8), C.dark, [x, 1.98, z]));
-    lampBulbs.push(part(cyl(0.14, 0.1, 0.26, 8), 0xffffff, [x, 1.78, z]));
-    if (i % 2 === 0 || i === 3) {
-      const l = new T.PointLight(0xffb050, 0, 8, 2);
-      l.position.set(x, 1.9, z);
-      island.add(l);
-      lampLights.push(l);
-    }
+  const lampLights = [0, 1, 2, 3].map(() => {
+    const l = new T.PointLight(0xffb050, 0, 8, 2);
+    island.add(l);
+    return l;
   });
-  island.add(merge(lampBulbs, lampGlow));
-  island.add(merge(ground));
+  const plan = {name: "", field: false, kx: 1, kz: 1, cat: 3.7};
+  let land = [];
+
+  const build = () => {
+    const {field, kx, kz} = plan;
+    const ground = [];
+    const trees = [];
+    const bulbs = [];
+    const roads = [];
+    const road = (x1, z1, x2, z2, w = 1.05) => {
+      roads.push([x1, z1, x2, z2, w]);
+      ground.push(part(box3(w, 0.07, Math.hypot(x2 - x1, z2 - z1)), C.path, [(x1 + x2) / 2, 0.025, (z1 + z2) / 2], [0, Math.atan2(x2 - x1, z2 - z1), 0]));
+    };
+
+    spots.forEach((s) => {
+      s.x = s.baseX * kx;
+      s.z = s.baseZ * kz;
+      s.group.position.set(s.x, 0, s.z);
+      s.group.rotation.y = Math.atan2(-s.x, 13 - s.z) * 0.75;
+      s.hit.position.set(s.x, s.height / 2, s.z);
+      const d = Math.hypot(s.x, s.z);
+      s.door.set(s.x - (s.x / d) * 2.7, 0, s.z - (s.z / d) * 2.7);
+      road((s.x / d) * 2.4, (s.z / d) * 2.4, s.x * 0.88, s.z * 0.88);
+    });
+
+    ground.push(
+      part(cyl(2.9, 2.9, 0.08, 36), C.path, [0, 0.03, 0]), part(cyl(1.3, 1.45, 0.34, 20), C.stone, [0, 0.17, 0]),
+      part(cyl(0.18, 0.28, 1.2, 8), C.wood, [0, 0.9, 0]),
+      part(ico(0.78), 0xe7b04c, [0, 1.95, 0]), part(ico(0.54), 0xf0c25e, [0.5, 1.68, 0.2]), part(ico(0.52), 0xdf9d45, [-0.48, 1.72, 0.1]), part(ico(0.4), 0xf4cf78, [0.06, 2.46, 0.06])
+    );
+
+    /* 건물이나 길과 겹치는 자리에는 심지 않는다 */
+    const free = (x, z, gap) => spots.every((s) => Math.hypot(s.x - x, s.z - z) > gap) && roads.every(([x1, z1, x2, z2, w]) => {
+      const k = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (z - z1) * (z2 - z1)) / ((x2 - x1) ** 2 + (z2 - z1) ** 2)));
+      return Math.hypot(x1 + (x2 - x1) * k - x, z1 + (z2 - z1) * k - z) > w / 2 + 0.55;
+    });
+    const tree = (x, z, s, i) => {
+      if (field && !free(x, z, 2.3)) return;
+      if (i % 3 === 0) {
+        trees.push(part(cyl(0.12, 0.17, 0.7, 6), C.dark, [x, 0.35 * s, z], [0, 0, 0], [s, s, s]));
+        [[0.95, 1.2, 1.1], [0.75, 1.05, 1.75], [0.5, 0.9, 2.35]].forEach((v, n) => trees.push(part(new T.ConeGeometry(v[0], v[1], 9), [0x5f8a5a, 0x6b9862, 0x7ba66d][n], [x, v[2] * s, z], [0, i, 0], [s, s, s])));
+        return;
+      }
+      const leaf = i % 3 === 1 ? [0x8fae5b, 0x9dbb68] : [0xe3a64c, 0xedba62];
+      trees.push(part(cyl(0.13, 0.18, 0.9, 6), C.wood, [x, 0.45 * s, z], [0, 0, 0], [s, s, s]), part(ico(0.85), leaf[0], [x, 1.5 * s, z], [0, i, 0], [s, s, s]), part(ico(0.55), leaf[1], [x + 0.4 * s, 2 * s, z + 0.2], [i, 0, 0], [s, s, s]));
+    };
+    const bush = (x, z, i) => {
+      if (field && !free(x, z, 1.9)) return;
+      trees.push(part(ico(0.36), 0x86a557, [x, 0.22, z], [i, i, 0]), part(ico(0.26), 0x9cba69, [x + 0.34, 0.16, z + 0.12], [0, i, 0]), part(ico(0.08, 0), i % 2 ? C.white : C.coral, [x + 0.08, 0.56, z + 0.16]), part(ico(0.08, 0), C.honey, [x + 0.36, 0.42, z + 0.2]));
+    };
+    const post = (x, z) => ground.push(part(box3(0.12, 0.5, 0.12), C.white, [x, 0.25, z]));
+    const rail = (x1, z1, x2, z2) => ground.push(part(box3(0.05, 0.08, Math.hypot(x2 - x1, z2 - z1)), C.white, [(x1 + x2) / 2, 0.34, (z1 + z2) / 2], [0, Math.atan2(x2 - x1, z2 - z1), 0]));
+
+    let pond = [-9, 5.6];
+    if (field) {
+      const RX = 40;
+      const RZ = 34;
+      const back = -7.4 * kz - 3;
+      const edge = (x) => back + RZ * (1 - Math.sqrt(1 - (x / RX) ** 2));
+      const front = 6.1 * kz;
+      const side = 8.2 * kx;
+      pond = [-side - 0.4, front + 3.2];
+      ground.push(
+        part(cyl(1, 1, 0.5, 96), C.grass, [0, -0.25, back + RZ], [0, 0, 0], [RX, 1, RZ]),
+        part(ball(1, 40, 16), 0xb4c583, [-side - 2, -0.4, back - 1.6], [0, 0, 0], [12, 1.7, 3]),
+        part(ball(1, 40, 16), 0xbfca8e, [side + 1, -0.4, back - 2], [0, 0, 0], [12, 2.1, 3.2]),
+        part(ball(1, 40, 16), 0xced29d, [-1, -0.6, back - 3.6], [0, 0, 0], [17, 2.4, 3.2])
+      );
+      road(0, 2, 0, front + 22, 1.5);
+      road(-0.4, front + 3.6, -side - 14, front + 6.6, 1.1);
+      road(0.4, front + 5.4, side + 14, front + 3.4, 1.1);
+      for (let x = -26; x < 26; x += 1.9) {
+        post(x, edge(x) + 0.5);
+        rail(x, edge(x) + 0.5, x + 1.9, edge(x + 1.9) + 0.5);
+      }
+      for (let i = 0; i < 17; i++) {
+        const x = -20 + i * 2.5 + (i % 2) * 0.7;
+        tree(x, edge(x) + 1.5 + (i % 3) * 0.5, 0.8 + (i % 4) * 0.12, i);
+      }
+      for (let i = 0; i < 20; i++) {
+        const dir = i % 2 ? 1 : -1;
+        const x = dir * (side + 2.9 + ((i * 1.7) % 7));
+        const z = -5 * kz + i * 1.05;
+        if (Math.hypot(x - pond[0], z - pond[1]) > 2.8) tree(x, z, 0.85 + (i % 3) * 0.13, i + (i >> 1));
+      }
+      [[0.42, 4.6], [-0.38, 5.4], [0.8, 6.8], [-0.75, 7.6], [0.3, 9.4], [-0.35, 10.2]].forEach(([k, z], i) => tree(side * k, front + z, 0.7 + (i % 3) * 0.1, i + 1));
+    } else {
+      ground.push(
+        part(cyl(12, 12.2, 0.5, 56), C.grass, [0, -0.25, 0]), part(cyl(12.2, 11.6, 0.7, 56), 0xc79a62, [0, -0.85, 0]), part(cyl(11.6, 10.2, 0.9, 56), 0xa87a4b, [0, -1.65, 0])
+      );
+      road(0, 2, 0, 11.7, 1.5);
+      const at = (i) => Math.PI / 2 + 0.16 + (i / 39) * (Math.PI * 2 - 0.32);
+      for (let i = 0; i < 40; i++) {
+        post(Math.cos(at(i)) * 11.6, Math.sin(at(i)) * 11.6);
+        if (i < 39) rail(Math.cos(at(i)) * 11.6, Math.sin(at(i)) * 11.6, Math.cos(at(i + 1)) * 11.6, Math.sin(at(i + 1)) * 11.6);
+      }
+      [[-3.1, -9.2, 1.1], [3, -9.4, 1.2], [-9.7, -2.6, 1], [9.7, -2.4, 1.05], [-4.2, -7.9, 0.8], [3.9, -7.6, 0.75], [-9.2, -5.2, 1.15], [9.2, -5.4, 1.1], [9.6, 4.4, 1], [8.1, 6.6, 0.85], [-6.6, 8.4, 0.8], [6.9, 8.4, 0.95], [-2.2, 9.6, 0.7], [2.5, 9.7, 0.75], [-10.4, 3.3, 0.8]].forEach(([x, z, s], i) => tree(x, z, s, i));
+    }
+    ground.push(
+      part(cyl(1.75, 1.75, 0.06, 28), C.stone, [pond[0], 0.03, pond[1]], [0, 0, 0], [1, 1, 0.72]),
+      part(cyl(1.55, 1.55, 0.08, 28), 0x7fb9d6, [pond[0], 0.05, pond[1]], [0, 0, 0], [1, 1, 0.7])
+    );
+    rabbit.root.position.set(pond[0] + 1.6, 0, pond[1] - 1.5);
+
+    [[-2.9, -4.4], [2.9, -4.4], [-4.9, -1.6], [5, -1.5], [-5, 2.7], [4.9, 3], [-1.7, 5.2], [1.7, 5.4], [-7.2, 7.1], [10.4, 1.9], [-1.6, 7.6], [1.7, 7.9]].forEach(([x, z], i) => bush(x * kx, z * kz, i));
+    [[-1.25, 9.2 * kz], [2.6, 2], [-2.6, 2], [2.5, -2.4], [-2.5, -2.4], [1.25, 6.4 * kz]].forEach(([x, z], i) => {
+      ground.push(part(cyl(0.05, 0.08, 1.7, 6), C.dark, [x, 0.85, z]), part(new T.ConeGeometry(0.24, 0.2, 8), C.dark, [x, 1.98, z]));
+      bulbs.push(part(cyl(0.14, 0.1, 0.26, 8), 0xffffff, [x, 1.78, z]));
+      if (i < 4) lampLights[i].position.set(x, 1.9, z);
+    });
+
+    land.forEach((mesh) => {
+      island.remove(mesh);
+      mesh.geometry.dispose();
+    });
+    land = [merge(ground), merge(trees), merge(bulbs, lampGlow)];
+    island.add(...land);
+    clouds.forEach((c) => (c.visible = !field));
+    const reach = field ? 8.2 * kx + 8 : 14;
+    Object.assign(sun.shadow.camera, {left: -reach, right: reach, top: 14, bottom: -14});
+    sun.shadow.camera.updateProjectionMatrix();
+  };
 
   /* 동물 */
   const animal = (o) => {
@@ -322,7 +384,6 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   const rabbit = animal({fur: 0xf4e6d2, belly: 0xffffff, ear: "long", snout: 0.7, tail: "puff", size: 0.6});
   dog.root.position.set(0, 0, 11);
   dog.root.rotation.y = Math.PI;
-  rabbit.root.position.set(-7.4, 0, 4.1);
 
   /* 구름 */
   const clouds = [[-9, 7.6, -6, 1], [8.5, 8.4, -7, 0.8], [1.5, 9.2, -10, 0.65]].map(([x, y, z, s]) => {
@@ -355,29 +416,63 @@ const createVillage = (box, canvas, getArea, onFrame) => {
   const size = {w: 1, h: 1};
   let first = true;
 
+  const HALF = Math.tan((camera.fov * Math.PI) / 360);
+  const FIELD_EL = 0.74;
+  const isWide = () => size.w >= 992 && size.w / size.h >= 0.95;
+  const spanX = (kx) => 16.4 * kx + 6;
+  const spanUp = (kz) => 7.4 * kz * Math.sin(FIELD_EL) + 3.9 * Math.cos(FIELD_EL);
+  const spanDown = (kz) => (6.1 * kz + 2.2) * Math.sin(FIELD_EL) + 0.8 * Math.cos(FIELD_EL);
+
+  /* 남은 공간이 넓적하면 건물을 옆으로, 길쭉하면 앞뒤로 벌린다 */
+  const arrange = () => {
+    const field = !isWide();
+    let kx = 1;
+    let kz = 1;
+    if (field) {
+      const area = getArea();
+      const ratio = size.w / Math.max(160, area.bottom - area.top);
+      const minX = 0.7;
+      const minZ = 0.72;
+      const base = spanX(minX) / (spanUp(minZ) + spanDown(minZ));
+      if (ratio > base) {
+        kx = Math.min(1.35, (ratio * (spanUp(minZ) + spanDown(minZ)) - 6) / 16.4);
+        kz = minZ;
+      } else {
+        kx = minX;
+        kz = Math.min(1.2, (spanX(minX) / ratio - 5.4 * Math.cos(FIELD_EL) - 2.2 * Math.sin(FIELD_EL)) / (13.5 * Math.sin(FIELD_EL)));
+        kz = Math.max(minZ, kz);
+      }
+      kx = Math.round(kx * 20) / 20;
+      kz = Math.round(kz * 20) / 20;
+    }
+    const name = [field, kx, kz].join();
+    if (name === plan.name) return;
+    Object.assign(plan, {name, field, kx, kz, cat: field ? 2.75 : 3.7});
+    build();
+  };
+
   const goal = () => {
-    const portrait = size.w / size.h < 0.95;
-    const wide = size.w >= 992 && !portrait;
-    const el = portrait ? 0.86 : 0.62;
-    const half = Math.tan((camera.fov * Math.PI) / 360);
-    const fitW = 12.9 / (half * (size.w / size.h) * (wide ? 0.68 : portrait ? 1.04 : 0.96));
-    /* 태블릿, 모바일은 제목과 버튼 사이에 남은 높이에 섬을 맞춘다 */
-    const area = getArea();
-    const up = 11.4 * Math.sin(el) + 4 * Math.cos(el);
-    const down = 12.6 * Math.sin(el) + 2.4 * Math.cos(el);
-    const fitH = wide ? 9.4 / (half * 0.88) : (up + down) / (2 * half * Math.max(0.2, (area.bottom - area.top) / size.h));
-    const dist = Math.max(fitW, fitH);
-    const middle = (area.top + area.bottom) / 2 / size.h - 0.5 + (up - down) / (4 * half * dist);
+    const wide = isWide();
+    const ratio = size.w / size.h;
     if (state.focus) {
       const s = state.focus;
-      return {x: s.x * 0.92, y: s.height * 0.42, z: s.z * 0.92, dist: (dist * 0.42) / Math.sqrt(state.zoomTo), sx: wide ? 0.2 : 0, sy: wide ? 0.03 : -0.17, el: el - (s.z < 0 ? 0.08 : 0.2), az: s.x * 0.022};
+      const el = (wide ? 0.62 : FIELD_EL) - (s.z < 0 ? 0.08 : 0.2);
+      const bottom = getArea().card;
+      const near = wide ? Math.max(12.9 / (HALF * ratio * 0.68), 9.4 / (HALF * 0.88)) * 0.42 : Math.max(3.6 / (HALF * ratio), 3.1 / (HALF * Math.max(0.25, (bottom - 110) / size.h)));
+      return {x: s.x * 0.92, y: s.height * 0.42, z: s.z * 0.92, dist: near / Math.sqrt(state.zoomTo), sx: wide ? 0.2 : 0, sy: wide ? 0.03 : (130 + bottom) / 2 / size.h - 0.5, el, az: s.x * 0.022};
     }
-    return {x: 0, y: 0.8, z: 0, dist: dist / state.zoomTo, sx: wide ? 0.17 : 0, sy: wide ? 0.05 : middle, el, az: 0};
+    if (wide) return {x: 0, y: 0.8, z: 0, dist: Math.max(12.9 / (HALF * ratio * 0.68), 9.4 / (HALF * 0.88)) / state.zoomTo, sx: 0.17, sy: 0.05, el: 0.62, az: 0};
+    const area = getArea();
+    const up = spanUp(plan.kz);
+    const down = spanDown(plan.kz);
+    const dist = Math.max(spanX(plan.kx) / (2 * HALF * ratio), (up + down) / (2 * HALF * Math.max(0.2, (area.bottom - area.top) / size.h)));
+    return {x: 0, y: 0.8, z: 0, dist: dist / state.zoomTo, sx: 0, sy: (area.top + area.bottom) / 2 / size.h - 0.5 + (up - down) / (4 * HALF * dist), el: FIELD_EL, az: 0};
   };
 
   const resize = () => {
     size.w = box.clientWidth;
     size.h = box.clientHeight;
+    arrange();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, size.w < 768 ? 1.75 : 2));
     renderer.setSize(size.w, size.h, false);
     camera.aspect = size.w / size.h;
@@ -485,7 +580,7 @@ const createVillage = (box, canvas, getArea, onFrame) => {
       dog.tail.rotation.z = Math.sin(time * 9) * 0.45;
 
       const ca = -time * 0.16;
-      cat.root.position.set(Math.cos(ca) * 3.7, 0, Math.sin(ca) * 3.7);
+      cat.root.position.set(Math.cos(ca) * plan.cat, 0, Math.sin(ca) * plan.cat);
       cat.root.rotation.y = Math.PI - ca;
       pose(cat, true, dt, time, 6);
       cat.tail.rotation.z = Math.sin(time * 1.8) * 0.3;
@@ -633,7 +728,8 @@ $(function () {
   });
   const village = createVillage($frame[0], $(".stage canvas")[0], () => {
     const copy = $(".stage .copy")[0];
-    return {top: copy.offsetTop + copy.offsetHeight + ($frame[0].clientWidth < 480 ? 74 : 56), bottom: $frame[0].clientHeight - 74};
+    const card = $cards.filter(".on")[0];
+    return {card: card ? card.offsetTop : $frame[0].clientHeight, top: copy.offsetTop + copy.offsetHeight + ($frame[0].clientWidth < 480 ? 74 : 56), bottom: $frame[0].clientHeight - 74};
   }, (list) => {
     list.forEach((p) => {
       const el = pinMap[p.key];
@@ -650,6 +746,7 @@ $(function () {
     $stage.toggleClass("is-focus", !!key);
     $cards.removeClass("on");
     $pins.removeClass("on").attr("aria-expanded", false);
+    if (key) $card.addClass("on");
     if (village) village.focus(key);
     if (!key) {
       if (move && lastPin) lastPin.focus({preventScroll: true});
@@ -657,7 +754,6 @@ $(function () {
     }
     lastPin = pinMap[key];
     $(lastPin).addClass("on").attr("aria-expanded", true);
-    $card.addClass("on");
     if (move) $card[0].focus({preventScroll: true});
   };
   $pins.on("click", function () {
