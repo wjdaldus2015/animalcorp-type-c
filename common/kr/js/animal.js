@@ -586,7 +586,7 @@ $(function () {
   /* [ header ] */
   const $menu = $(".full-menu");
   const $btnMenu = $(".btn-menu");
-  const outside = $(".skip-navi, .top-band, main, .footer, .quick-menu");
+  const outside = $(".skip-navi, main, .footer, .quick-menu");
   const toggleMenu = (open) => {
     $body.toggleClass("menu-open", open);
     outside.prop("inert", open);
@@ -748,9 +748,45 @@ $(function () {
       .to($photos, {y: (i) => (i % 2 ? -50 : -90) * (window.innerWidth < 768 ? 0.2 : 1), duration: 0.22, ease: "none"}, 0.78);
   }
 
-  /* [ 소개 문장 : 스크롤에 맞춰 단어가 차례로 밝아진다 ] */
+  /* [ 소개 문장 : 스크롤에 맞춰 글자가 물결처럼 탄력 있게 올라온다 ] */
   if (!reduceMotion) {
-    gsap.fromTo(".mission .w", {opacity: 0.16}, {opacity: 1, stagger: 0.1, ease: "none", scrollTrigger: {trigger: ".mission h2", start: "top 82%", end: "bottom 55%", scrub: 0.6}});
+    const FLOW = 5.5; // 스크롤을 따라잡는 속도
+    const MAX = 46; // 1초에 올라오는 최대 글자 수
+    $(".mission .w, .mission .w a").contents().filter((i, node) => node.nodeType === 3).each(function () {
+      const $chars = $("<span aria-hidden='true'></span>");
+      [...this.textContent].forEach((c) => $chars.append(c === " " ? " " : $("<span class='ch'></span>").text(c)));
+      $(this).replaceWith($("<span class='blind'></span>").text(this.textContent), $chars);
+    });
+    const chars = gsap.utils.toArray(".mission .ch");
+    const links = gsap.utils.toArray(".mission a").map((el) => ({el, end: chars.indexOf($(el).find(".ch").last()[0])}));
+    let goalAt = 0;
+    let nowAt = 0;
+    let shown = 0;
+    const flowText = (time, delta) => {
+      const dt = Math.min(delta, 50) / 1000;
+      const gap = goalAt - nowAt;
+      const step = gap * (1 - Math.exp(-dt * FLOW));
+      nowAt += Math.max(-MAX * dt, Math.min(MAX * dt, step));
+      if (Math.abs(goalAt - nowAt) < 0.05) {
+        nowAt = goalAt;
+        gsap.ticker.remove(flowText);
+      }
+      const count = Math.round(nowAt);
+      while (shown < count) chars[shown++].classList.add("on");
+      while (shown > count) chars[--shown].classList.remove("on");
+      links.forEach((l) => l.el.classList.toggle("on", shown > l.end));
+    };
+    ScrollTrigger.create({
+      trigger: ".mission h2", start: "top 82%", end: "bottom 62%",
+      onUpdate: (s) => {
+        goalAt = s.progress * chars.length;
+        gsap.ticker.add(flowText);
+      },
+      onRefresh: (s) => {
+        goalAt = s.progress * chars.length;
+        gsap.ticker.add(flowText);
+      },
+    });
     gsap.utils.toArray("[data-drift]").forEach((el) => {
       const d = Number(el.dataset.drift);
       gsap.fromTo(el, {xPercent: -d}, {xPercent: d, ease: "none", scrollTrigger: {trigger: el, start: "top bottom", end: "bottom top", scrub: 0.8}});
