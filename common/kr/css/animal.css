@@ -71,7 +71,7 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 .header .left, .header .right {position: absolute; top: 16px; z-index: 3; display: flex; align-items: center; height: 52px; padding: 4px; border-radius: 52px; background: #fff; box-shadow: 0 6px 24px rgba(60, 40, 10, .1);}
 .header .left {left: var(--gap);}
 .header .right {right: var(--gap);}
-.btn-menu {position: relative; width: 44px; height: 44px; border-radius: 50%; transition: background .3s ease;}
+.btn-menu {position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; transition: background .3s ease, margin .6s var(--ease);}
 .btn-menu i, .btn-menu i::before, .btn-menu i::after {position: absolute; left: 50%; width: 18px; height: 2px; margin-left: -9px; border-radius: 2px; background: var(--ink); transition: transform .35s ease, background .35s ease;}
 .btn-menu i {top: 21px;}
 .btn-menu i::before, .btn-menu i::after {content: ""; top: 0;}
@@ -99,6 +99,18 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 .scrolled .logo .mark, .menu-open .logo .mark {opacity: 1; transform: none;}
 .scrolled .header .logo {width: 52px;}
 .scrolled .header .logo .full {max-width: none; pointer-events: none;}
+/* 768px 이상 : 긴 로고는 가운데, 동그란 로고는 햄버거 버튼 옆 */
+@media (min-width: 768px) {
+  .header .logo {position: static; height: 0; transform: none;}
+  .header .logo:focus-visible {outline: 0;}
+  .header .logo:focus-visible img {outline: 3px solid #2E8FD6; outline-offset: 3px;}
+  .header .logo img {position: absolute; z-index: 3;}
+  .header .logo .full {left: calc(50% - 125px); top: 16px;}
+  .header .logo .mark {left: calc(var(--gap) + 50px); top: 20px; width: 44px; height: 44px; padding: 4px; background: none; box-shadow: none; pointer-events: none;}
+  .scrolled .header .logo .mark, .menu-open .header .logo .mark {pointer-events: auto;}
+  .menu-open .header .logo .full {pointer-events: none;}
+  .scrolled .btn-menu, .menu-open .btn-menu {margin-right: 48px;}
+}
 
 .full-menu {position: fixed; inset: 0; z-index: 1; overflow-y: auto; padding: 100px var(--gap) 60px; background: rgba(11, 44, 74, .88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: #fff; text-align: right; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s;}
 .menu-open .full-menu {opacity: 1; visibility: visible; transition: opacity .45s ease, visibility 0s;}
@@ -445,13 +457,17 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .header .logo .full {display: none;}
   .header .logo .mark {opacity: 1; transform: none;}
 }
+@media (min-width: 1101px) and (max-width: 1360px) {
+  .btn-menu {margin-right: 48px;}
+  .header .logo .mark {pointer-events: auto;}
+}
 @media (max-width: 1100px) {
   .footer .top {grid-template-columns: 1fr;}
   .branch-card:not(.on) a {font-size: 16px;}
   .branch-card:not(.on) a .ico {display: none;}
   .pill-nav {display: none;}
   .header .logo {width: 236px;}
-  .header .logo .full {display: block; width: 236px;}
+  .header .logo .full {display: block; left: calc(50% - 118px); width: 236px;}
   body:not(.scrolled):not(.menu-open) .logo .mark {opacity: 0; transform: scale(.6);}
   .contact .in {align-items: stretch;}
 }
