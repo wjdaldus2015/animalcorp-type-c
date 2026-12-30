@@ -2,6 +2,12 @@
 /* 한국 동물보육원 연합회 메인
    분기점 : 1360 로고 축약 / 1100 알약 메뉴 숨김 / 991 태블릿 / 767 모바일 / 479 작은 모바일 */
 
+/* 글꼴 : 실제로 쓰는 Pretendard 4종만 */
+@font-face {font-family: "Pretendard-Black"; src: url(../font/Pretendard-Black.woff) format("woff"); font-weight: 900; font-style: normal;}
+@font-face {font-family: "Pretendard-ExtraBold"; src: url(../font/Pretendard-ExtraBold.woff) format("woff"); font-weight: 800; font-style: normal;}
+@font-face {font-family: "Pretendard-Bold"; src: url(../font/Pretendard-Bold.woff) format("woff"); font-weight: 700; font-style: normal;}
+@font-face {font-family: "Pretendard-Medium"; src: url(../font/Pretendard-Medium.woff) format("woff"); font-weight: 500; font-style: normal;}
+
 :root {
   --key: #005DA2;
   --key-deep: #0B2C4A;
@@ -245,7 +251,7 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 .is-build .home-pin {position: sticky; top: 0;}
 .is-build canvas {display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;}
 .is-build img {display: none;}
-.is-build h2 {color: color-mix(in srgb, #fff calc(var(--white, 0) * 100%), var(--ink)); opacity: 0;}
+.is-build h2 {color: var(--ink); color: color-mix(in srgb, #fff calc(var(--white, 0) * 100%), var(--ink)); opacity: 0;}
 
 /* ---------- 구조, 실종 ---------- */
 .pair {position: relative; padding: var(--sec) 0; overflow: hidden;}
@@ -379,8 +385,8 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 .footer .body {position: relative; padding: clamp(48px, 5vw, 80px) var(--gap) 110px; background: var(--key-deep); color: #fff; font-size: 16px;}
 .footer .h {margin-bottom: 16px; font-family: "Pretendard-Bold"; font-size: 17px;}
 .footer .top {display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; padding-bottom: 48px; border-bottom: 1px solid rgba(255, 255, 255, .22);}
-.lic {display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px;}
-.lic li {display: grid; grid-template-columns: 38px 1fr; column-gap: 14px; line-height: 1.45;}
+.lic {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(252px, 34%)), 1fr)); gap: 14px 24px;}
+.lic li {display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; line-height: 1.45; overflow-wrap: anywhere;}
 .lic .ico {grid-row: span 2; width: 38px; height: 38px; filter: brightness(0) invert(1);}
 .lic p {font-size: 14px; color: #B9CADB;}
 .pills {display: flex; flex-wrap: wrap; gap: 8px;}
@@ -589,9 +595,8 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 @media (max-width: 479px) {
   .grid {grid-template-columns: 1fr;}
   .grid li {min-height: 236px;}
-  .grid .pic {aspect-ratio: 4 / 3;}
+  .grid .pic {min-height: 0; aspect-ratio: 4 / 3;}
   .grid .d {max-width: 14em;}
-  .lic {grid-template-columns: 1fr;}
   .map {grid-template-columns: 1fr 1fr;}
   .head h2 {font-size: clamp(28px, 8.4vw, 40px);}
   .tools button {width: 44px; height: 44px;}
