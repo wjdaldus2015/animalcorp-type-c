@@ -403,7 +403,7 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
 .copyr {margin-top: 28px; font-size: 14px; color: #B9CADB;}
 
 /* ---------- quick menu ---------- */
-.quick-menu {position: fixed; left: 50%; bottom: 20px; z-index: 95; display: flex; gap: 2px; padding: 5px; border-radius: 60px; background: #fff; box-shadow: 0 10px 36px rgba(20, 30, 50, .24); opacity: 0; visibility: hidden; transform: translate(-50%, 30px); transition: opacity .4s ease, transform .6s var(--ease), visibility 0s linear .4s;}
+.quick-menu {position: fixed; left: 50%; bottom: 20px; z-index: 95; display: flex; width: max-content; gap: 2px; padding: 5px; border-radius: 60px; background: #fff; box-shadow: 0 10px 36px rgba(20, 30, 50, .24); opacity: 0; visibility: hidden; transform: translate(-50%, 30px); transition: opacity .4s ease, transform .6s var(--ease), visibility 0s linear .4s;}
 .scrolled .quick-menu {opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .4s ease, transform .6s var(--ease), visibility 0s;}
 .quick-menu a {display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 17px; border-radius: 46px; font-family: "Pretendard-Bold"; font-size: 15px; line-height: 1; white-space: nowrap; transition: background .3s ease, color .3s ease;}
 .quick-menu .ico {filter: brightness(0) saturate(100%) invert(12%) sepia(24%) saturate(1800%) hue-rotate(170deg); transition: transform .4s var(--ease);}
@@ -494,28 +494,29 @@ a:focus-visible, button:focus-visible {outline: 3px solid #2E8FD6; outline-offse
   .map {grid-template-columns: repeat(3, 1fr);}
   .news ul {grid-template-columns: 1fr;}
 }
-/* 사진 펼침 : 태블릿, 모바일은 문장 아래에 겹치지 않게 채운다 */
+/* 사진 펼침 : 태블릿, 모바일은 문장 아래에 겹치지 않게 채운다
+   (사파리는 그리드 안 이미지의 height: 100% 를 다르게 계산해서 칸 위치를 직접 정한다) */
 @media (max-width: 991px) {
   .stage {--fs: min(8.6vw, 7vh, 56px);}
   .spread-copy {top: 86px; margin-top: 0; font-size: var(--fs);}
-  .spread {position: absolute; inset: calc(86px + var(--fs) * 2.4 + clamp(14px, 2.6vh, 28px)) var(--gap) calc(100px + clamp(0px, 560px - 100vh, 80px)); display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 14px);}
-  .spread img {position: static; width: 100%; height: 100%; min-width: 0; min-height: 0;}
-  .spread .s1 {grid-area: 1 / 1 / 2 / 3;}
-  .spread .s4 {grid-area: 1 / 3 / 2 / 4;}
-  .spread .s2 {grid-area: 1 / 4 / 2 / 5;}
-  .spread .s8 {grid-area: 2 / 1 / 3 / 2;}
-  .spread .s3 {grid-area: 2 / 2 / 3 / 3;}
-  .spread .s5 {grid-area: 2 / 3 / 3 / 5;}
+  .spread {--cols: 4; --rows: 2; --g: clamp(8px, 1.4vw, 14px); position: absolute; left: var(--gap); right: var(--gap); top: calc(86px + var(--fs) * 2.4 + clamp(14px, 2.6vh, 28px)); bottom: calc(100px + clamp(0px, 560px - 100vh, 80px));}
+  .spread img[class] {--cw: calc((100% + var(--g)) / var(--cols)); --ch: calc((100% + var(--g)) / var(--rows)); left: calc(var(--cw) * var(--x)); top: calc(var(--ch) * var(--y)); right: auto; bottom: auto; width: calc(var(--cw) * var(--sx) - var(--g)); height: calc(var(--ch) - var(--g));}
+  .spread .s1 {--x: 0; --y: 0; --sx: 2;}
+  .spread .s4 {--x: 2; --y: 0; --sx: 1;}
+  .spread .s2 {--x: 3; --y: 0; --sx: 1;}
+  .spread .s8 {--x: 0; --y: 1; --sx: 1;}
+  .spread .s3 {--x: 1; --y: 1; --sx: 1;}
+  .spread .s5 {--x: 2; --y: 1; --sx: 2;}
   .spread .s6, .spread .s7, .spread .s9 {display: none;}
 }
 @media (max-width: 991px) and (max-aspect-ratio: 4/5) {
-  .spread {grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr));}
-  .spread .s1 {grid-area: 1 / 1 / 2 / 5;}
-  .spread .s4 {grid-area: 1 / 5 / 2 / 7;}
-  .spread .s2 {grid-area: 2 / 1 / 3 / 3;}
-  .spread .s5 {grid-area: 2 / 3 / 3 / 7;}
-  .spread .s6 {display: block; grid-area: 3 / 1 / 4 / 4;}
-  .spread .s7 {display: block; grid-area: 3 / 4 / 4 / 7;}
+  .spread {--cols: 6; --rows: 3;}
+  .spread .s1 {--x: 0; --y: 0; --sx: 4;}
+  .spread .s4 {--x: 4; --y: 0; --sx: 2;}
+  .spread .s2 {--x: 0; --y: 1; --sx: 2;}
+  .spread .s5 {--x: 2; --y: 1; --sx: 4;}
+  .spread .s6 {display: block; --x: 0; --y: 2; --sx: 3;}
+  .spread .s7 {display: block; --x: 3; --y: 2; --sx: 3;}
   .spread .s3, .spread .s8 {display: none;}
 }
 @media (max-width: 767px) {
